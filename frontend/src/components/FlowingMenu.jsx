@@ -12,6 +12,8 @@ export default function FlowingMenu({ items = [] }) {
     if (!container) return
 
     const itemsEls = itemRefs.current
+    // Respect reduced motion: no entrance or magnify animation
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     gsap.from(itemsEls, { opacity: 0, y: -8, stagger: 0.06, duration: 0.35, ease: 'power2.out' })
 
     const handleMove = (e) => {
@@ -22,8 +24,8 @@ export default function FlowingMenu({ items = [] }) {
         const elRect = el.getBoundingClientRect()
         const center = elRect.left - rect.left + elRect.width / 2
         const dist = Math.abs(x - center)
-        const scale = Math.max(0.95, 1.15 - dist / 300)
-        const y = Math.min(10, dist / 20)
+        const scale = Math.max(1, 1.04 - dist / 600)
+        const y = Math.min(2, dist / 60)
         gsap.to(el, { scale, y: -y, duration: 0.2, ease: 'power2.out' })
       })
     }
@@ -47,7 +49,7 @@ export default function FlowingMenu({ items = [] }) {
           key={idx}
           href={it.link}
           ref={(el) => (itemRefs.current[idx] = el)}
-          className="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] hover:border-[var(--ring)] transition shadow-sm px-2 py-1.5"
+          className="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] hover:border-[var(--input)] transition-colors duration-150 shadow-xs px-2 py-1.5"
           style={{ willChange: 'transform' }}
         >
           <img

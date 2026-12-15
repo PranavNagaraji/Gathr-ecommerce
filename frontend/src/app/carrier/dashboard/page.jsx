@@ -1,95 +1,13 @@
 'use client';
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useUser, useAuth } from '@clerk/nextjs';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import OrderMapCard from '../../../components/OrdersMap';
 import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
+import CanvasBarChart from "@/components/charts/CanvasBarChart";
 
-function CanvasBarChart({ labels = [], values = [], height = 140, color = undefined, grid = true }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const parent = canvas.parentElement;
-    const dpr = window.devicePixelRatio || 1;
-    const widthCss = Math.max(300, parent.clientWidth);
-    const heightCss = height;
-    canvas.width = Math.floor(widthCss * dpr);
-    canvas.height = Math.floor(heightCss * dpr);
-    canvas.style.width = widthCss + 'px';
-    canvas.style.height = heightCss + 'px';
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-
-    let barColor = color;
-    if (!barColor) {
-      const tmp = document.createElement('div');
-      tmp.style.background = 'var(--primary)';
-      document.body.appendChild(tmp);
-      barColor = getComputedStyle(tmp).backgroundColor || '#4f46e5';
-      tmp.remove();
-    }
-    const axisColor = getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground') || 'rgba(0,0,0,0.5)';
-
-    const padL = 28, padR = 12, padT = 12, padB = 22;
-    const w = widthCss - padL - padR;
-    const h = heightCss - padT - padB;
-
-    ctx.clearRect(0, 0, widthCss, heightCss);
-
-    const maxVal = Math.max(1, ...values);
-    if (grid) {
-      ctx.strokeStyle = 'rgba(127,127,127,0.18)';
-      ctx.lineWidth = 1;
-      const gridLines = 4;
-      for (let i = 0; i <= gridLines; i++) {
-        const y = padT + (h * i) / gridLines;
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(padL + w, y);
-        ctx.stroke();
-      }
-    }
-
-    const n = values.length || 1;
-    const gap = 8;
-    const bw = Math.max(6, (w - gap * (n - 1)) / n);
-    ctx.fillStyle = barColor;
-    for (let i = 0; i < n; i++) {
-      const v = values[i] || 0;
-      const x = padL + i * (bw + gap);
-      const hh = Math.max(4, (v / maxVal) * h);
-      const y = padT + h - hh;
-      ctx.beginPath();
-      ctx.roundRect(x, y, bw, hh, 4);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = axisColor.trim() || '#6b7280';
-    ctx.font = '10px system-ui, -apple-system, Segoe UI, Roboto';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    for (let i = 0; i < n; i++) {
-      const x = padL + i * (bw + gap) + bw / 2;
-      ctx.fillText(String(labels[i] || ''), x, padT + h + 6);
-    }
-  }, [labels, values, height, color]);
-
-  useEffect(() => {
-    const ro = new ResizeObserver(() => {
-      const c = canvasRef.current;
-      if (!c) return;
-      c.style.width = c.parentElement.clientWidth + 'px';
-    });
-    const parent = canvasRef.current?.parentElement;
-    if (parent) ro.observe(parent);
-    return () => ro.disconnect();
-  }, []);
-
-  return <canvas ref={canvasRef} />;
-}
 
 // Haversine distance in km
 function haversineDistance(lat1, lon1, lat2, lon2) {
@@ -270,18 +188,18 @@ export default function Dashboard() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="p-4 bg-[var(--background)] text-[var(--foreground)]">
-      <motion.h1 className="text-2xl font-bold mb-4" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>Delivery Dashboard</motion.h1>
+      <motion.h1 className="font-display text-3xl font-semibold tracking-tight mb-4" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>Delivery Dashboard</motion.h1>
 
       <motion.div className="grid grid-cols-2 md:grid-cols-4 gap-4" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}>
         {[{ label: 'Nearby', value: String(nearbyCount) }, { label: 'Assigned', value: String(assignedCount) }, { label: 'Completed', value: String(completedCount) }, { label: 'Delivered Value', value: `₹${Math.round(deliveredValue).toLocaleString('en-IN')}` }].map((c) => (
-          <motion.div key={c.label} variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <motion.div key={c.label} variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }} className="card p-4">
             <div className="text-sm text-[var(--muted-foreground)]">{c.label}</div>
-            <div className="mt-1 text-2xl font-bold">{c.value}</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums">{c.value}</div>
           </motion.div>
         ))}
       </motion.div>
 
-      <motion.div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4" initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25 }}>
+      <motion.div className="card mt-6 p-4" initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25 }}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Deliveries (7 days)</h2>
           <span className="text-xs text-[var(--muted-foreground)]">Count</span>
@@ -294,7 +212,7 @@ export default function Dashboard() {
       <motion.div className="grid gap-6 mt-6" role="list" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}>
         {nearbyLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
-            <motion.div key={`skeleton-${i}`} variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }} className="border border-[var(--border)] rounded-lg p-4 bg-[var(--card)] animate-pulse">
+            <motion.div key={`skeleton-${i}`} variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }} className="card p-4 motion-safe:animate-pulse">
               <div className="h-4 w-40 bg-[var(--muted)] rounded mb-3" />
               <div className="h-3 w-24 bg-[var(--muted)] rounded mb-2" />
               <div className="h-3 w-56 bg-[var(--muted)] rounded mb-2" />
@@ -313,24 +231,24 @@ export default function Dashboard() {
             const etaMin = routeKm != null ? Math.max(5, Math.round((routeKm / 25) * 60)) : null; // assume 25 km/h avg
             const shortId = String(order.id || '').slice(-6).toUpperCase();
             return (
-            <motion.div role="listitem" key={order.id} variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }} className="border border-[var(--border)] rounded-lg shadow-sm p-3 bg-[var(--card)] text-[var(--card-foreground)] flex flex-col md:flex-row gap-4">
+            <motion.div role="listitem" key={order.id} variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }} className="card p-4 flex flex-col md:flex-row gap-4">
               {/* Left: Order & Details */}
               <div className="flex-1 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-semibold">Order #{shortId}</h2>
+                  <h2 className="text-lg font-semibold">Order <span className="font-mono tabular-nums">#{shortId}</span></h2>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     {pickupKm != null && (
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">Pickup {pickupKm.toFixed(1)} km</span>
+                      <span className="badge badge-muted tabular-nums">Pickup {pickupKm.toFixed(1)} km</span>
                     )}
                     {routeKm != null && (
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">Route {routeKm.toFixed(1)} km</span>
+                      <span className="badge badge-muted tabular-nums">Route {routeKm.toFixed(1)} km</span>
                     )}
                     {etaMin != null && (
-                      <span className="px-2 py-0.5 rounded-full bg-[color-mix(in_oklab,var(--success),white_85%)] text-[var(--success)]">ETA ~{etaMin}m</span>
+                      <span className="badge badge-secondary tabular-nums">ETA ~{etaMin}m</span>
                     )}
                   </div>
                 </div>
-                <p className="text-sm"><strong>Amount:</strong> ₹{order.amount_paid}</p>
+                <p className="text-sm tabular-nums"><strong>Amount:</strong> ₹{order.amount_paid}</p>
 
                 <div>
                   <h3 className="font-semibold text-sm">Shop:</h3>
@@ -353,14 +271,14 @@ export default function Dashboard() {
                   carrierLocation={carrierLocation}
                 />
               </div>
-              <button className='p-3 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-md hover:opacity-90' onClick={() => handleAcceptOrder(order.id)}>Accept</button>
+              <button className='btn btn-lg btn-primary self-stretch md:self-center' onClick={() => handleAcceptOrder(order.id)}>Accept</button>
             </motion.div>
           );
           })
         ) : (
           <div className="max-w-4xl mx-auto p-6">
-            <div className="mt-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-2xl p-10 bg-[var(--card)]/40">
-              <div className="w-24 h-24 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4">
+            <div className="mt-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)]">
+              <div className="w-20 h-20 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] flex items-center justify-center mb-4">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="w-10 h-10 text-[var(--muted-foreground)]">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 7h4l2 4h8l2-4h2M7 17h10M9 21h6" />
                 </svg>

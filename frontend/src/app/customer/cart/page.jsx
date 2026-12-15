@@ -3,7 +3,7 @@
 import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { Trash2, Plus, Minus, ShoppingBag, ShoppingCart, ArrowRight } from "lucide-react";
+import { Trash2, Plus, Minus, ShoppingBag, ShoppingCart, ArrowRight, Info, AlertTriangle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -196,7 +196,7 @@ const Cart = () => {
     <div className="px-4 sm:px-6 md:px-10 lg:px-12 py-10 max-w-6xl mx-auto bg-[var(--background)] text-[var(--foreground)] min-h-screen">
       {/* Header */}
       <div className="flex items-baseline justify-between mb-8">
-        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+        <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight">
           Your Cart
         </h1>
         {!loading && (
@@ -208,10 +208,10 @@ const Cart = () => {
 
       {loading ? (
         // Skeleton
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start animate-pulse">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start motion-safe:animate-pulse">
           <div className="lg:col-span-2 space-y-4">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex justify-between items-center bg-[var(--card)] rounded-xl p-4 border border-[var(--border)]">
+              <div key={i} className="card flex justify-between items-center p-4">
                 <div className="flex items-center gap-4">
                   <div className="w-20 h-20 bg-[var(--muted)] rounded-lg" />
                   <div className="space-y-2">
@@ -223,7 +223,7 @@ const Cart = () => {
               </div>
             ))}
           </div>
-          <aside className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5">
+          <aside className="card p-5">
             <div className="h-5 w-32 bg-[var(--muted)] rounded" />
             <div className="mt-4 space-y-3">
               <div className="h-4 w-full bg-[var(--muted)] rounded" />
@@ -234,9 +234,9 @@ const Cart = () => {
         </div>
       ) : items.length === 0 ? (
         // Empty state
-        <div className="mt-10 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-2xl p-10 bg-[var(--card)]/40">
-          <div className="w-24 h-24 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4">
-            <ShoppingCart className="w-10 h-10 text-[var(--muted-foreground)]" />
+        <div className="mt-10 flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)]">
+          <div className="w-20 h-20 rounded-full bg-[var(--secondary)] flex items-center justify-center mb-4">
+            <ShoppingCart className="w-9 h-9 text-[var(--secondary-foreground)]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-semibold">Your cart is empty</h2>
           <p className="mt-2 text-[var(--muted-foreground)] max-w-md">
@@ -244,7 +244,7 @@ const Cart = () => {
           </p>
           <a
             href="/customer/getShops"
-            className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition-opacity"
+            className="btn btn-primary mt-6"
           >
             Browse Shops <ArrowRight size={16} />
           </a>
@@ -254,8 +254,9 @@ const Cart = () => {
           {/* Items list */}
           <div className="lg:col-span-2">
             {isMixedShops && (
-              <div className="bg-[color-mix(in_oklab,var(--destructive),white_85%)] text-[var(--destructive)] font-semibold p-4 rounded-lg mb-6 border border-[var(--destructive)]/30">
-                ⚠️ Items must be from the same shop. Remove items from other shops to proceed.
+              <div role="alert" className="flex items-start gap-3 bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)] text-sm font-medium p-4 rounded-[var(--radius-md)] mb-6 border border-[var(--destructive)]/25">
+                <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>Items must be from the same shop. Remove items from other shops to proceed.</span>
               </div>
             )}
 
@@ -274,7 +275,7 @@ const Cart = () => {
                       role="listitem"
                       className="overflow-hidden"
                     >
-                      <div className={`flex flex-col sm:flex-row justify-between items-center bg-[var(--card)] rounded-xl p-4 shadow-sm border transition-all duration-200 ${isSaving ? "border-[var(--primary)]/40 shadow-[var(--primary)]/10 shadow-md" : "border-[var(--border)] hover:shadow-md"}`}>
+                      <div className={`flex flex-col sm:flex-row justify-between items-center bg-[var(--card)] text-[var(--card-foreground)] rounded-xl p-4 shadow-xs border transition-[border-color,box-shadow] duration-200 ease-standard ${isSaving ? "border-[var(--primary)]/50 shadow-sm" : "border-[var(--border)]"}`}>
                         {/* Left: Image + Info */}
                         <div className="flex items-center gap-4 w-full sm:w-auto">
                           <div className="relative flex-shrink-0">
@@ -285,7 +286,7 @@ const Cart = () => {
                             />
                             {isSaving && (
                               <div className="absolute inset-0 rounded-lg bg-[var(--primary)]/10 flex items-center justify-center">
-                                <div className="w-4 h-4 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                                <span className="spinner text-[var(--primary)]" aria-hidden="true" />
                               </div>
                             )}
                           </div>
@@ -296,8 +297,10 @@ const Cart = () => {
                               </h3>
                               {item.Items?.description && (
                                 <div className="relative group inline-block flex-shrink-0">
-                                  <span className="text-[var(--muted-foreground)] text-sm cursor-pointer select-none">ℹ️</span>
-                                  <div className="absolute left-0 top-6 w-max max-w-[200px] bg-[var(--popover)] text-[var(--popover-foreground)] text-xs rounded-md px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 border border-[var(--border)] shadow-lg pointer-events-none">
+                                  <button type="button" aria-label="Item description" className="grid h-6 w-6 place-items-center rounded-full text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--accent)] transition-colors duration-150">
+                                    <Info className="h-4 w-4" aria-hidden="true" />
+                                  </button>
+                                  <div role="tooltip" className="absolute left-0 top-7 w-max max-w-[220px] bg-[var(--popover)] text-[var(--popover-foreground)] text-xs leading-relaxed rounded-md px-2.5 py-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 z-(--z-dropdown) border border-[var(--border)] shadow-md pointer-events-none">
                                     {item.Items.description.slice(0, 120)}
                                     {item.Items.description.length > 120 ? "…" : ""}
                                   </div>
@@ -321,11 +324,11 @@ const Cart = () => {
                         {/* Right: Quantity stepper + Delete */}
                         <div className="flex items-center gap-3 mt-4 sm:mt-0 flex-shrink-0">
                           {/* Stepper */}
-                          <div className="flex items-center rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--muted)]/20">
+                          <div className="flex items-center rounded-[var(--radius-md)] overflow-hidden border border-[var(--input)] bg-[var(--card)]">
                             <button
                               onClick={() => handleQuantityChange(item.item_id, -1)}
                               disabled={isSaving}
-                              className="px-3 py-2 hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)]"
+                              className="h-10 w-10 grid place-items-center hover:bg-[var(--accent)] transition-colors duration-150 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)]"
                               aria-label={item.quantity === 1 ? "Remove item" : "Decrease quantity"}
                               title={item.quantity === 1 ? "Remove item" : "Decrease quantity"}
                             >
@@ -337,7 +340,7 @@ const Cart = () => {
                             <button
                               onClick={() => handleQuantityChange(item.item_id, 1)}
                               disabled={isSaving}
-                              className="px-3 py-2 hover:bg-[var(--primary)]/10 hover:text-[var(--primary)] transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)]"
+                              className="h-10 w-10 grid place-items-center hover:bg-[var(--accent)] transition-colors duration-150 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)]"
                               aria-label="Increase quantity"
                             >
                               <Plus size={14} />
@@ -348,7 +351,7 @@ const Cart = () => {
                           <button
                             onClick={() => handleDeleteItem(item.item_id)}
                             disabled={isSaving}
-                            className="p-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--destructive)] hover:bg-[var(--destructive)]/10 transition-all disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                            className="h-10 w-10 grid place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] hover:text-[var(--destructive-soft-foreground)] hover:bg-[var(--destructive-soft)] transition-colors duration-150 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                             aria-label={`Remove ${item.Items?.name || "item"} from cart`}
                             title="Remove from cart"
                           >
@@ -364,13 +367,13 @@ const Cart = () => {
           </div>
 
           {/* Order Summary sidebar */}
-          <aside className="lg:sticky lg:top-20 lg:h-fit bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-sm">
+          <aside className="card lg:sticky lg:top-20 lg:h-fit p-5">
             <h2 className="text-lg font-semibold">Order Summary</h2>
             <ul className="mt-4 space-y-2">
               {items.map((item) => (
                 <li key={item.item_id} className="flex items-center justify-between text-sm text-[var(--muted-foreground)]">
                   <span className="truncate max-w-[60%]">{item.Items?.name}</span>
-                  <span className="font-medium text-[var(--foreground)] ml-2 flex-shrink-0">
+                  <span className="font-medium text-[var(--foreground)] ml-2 flex-shrink-0 tabular-nums">
                     {item.quantity} × ₹{item.Items?.price?.toLocaleString()}
                   </span>
                 </li>
@@ -378,12 +381,12 @@ const Cart = () => {
             </ul>
             <div className="mt-4 pt-4 border-t border-[var(--border)] flex items-center justify-between">
               <span className="text-[var(--muted-foreground)] font-medium">Total</span>
-              <span className="text-xl font-bold">₹{totalPrice.toLocaleString()}</span>
+              <span className="text-xl font-semibold tabular-nums">₹{totalPrice.toLocaleString()}</span>
             </div>
             <button
               onClick={() => router.push("/customer/checkout")}
               disabled={isMixedShops}
-              className="w-full mt-4 px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] rounded-lg font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="btn btn-lg btn-primary btn-block mt-4"
               aria-label="Proceed to checkout"
             >
               Proceed to Checkout <ArrowRight size={16} />
@@ -405,16 +408,16 @@ const Cart = () => {
             animate={{ y: 0 }}
             exit={{ y: 80 }}
             transition={{ type: "spring", stiffness: 260, damping: 25 }}
-            className="fixed inset-x-0 bottom-0 lg:hidden bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] p-4 flex items-center justify-between z-40"
+            className="fixed inset-x-0 bottom-0 lg:hidden bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] shadow-lg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-between z-(--z-sticky)"
           >
             <div>
               <p className="text-xs text-[var(--muted-foreground)]">Total</p>
-              <p className="text-lg font-bold">₹{totalPrice.toLocaleString()}</p>
+              <p className="text-lg font-semibold tabular-nums">₹{totalPrice.toLocaleString()}</p>
             </div>
             <button
               onClick={() => router.push("/customer/checkout")}
               disabled={isMixedShops}
-              className="px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center gap-2"
+              className="btn btn-primary"
             >
               Checkout <ArrowRight size={15} />
             </button>

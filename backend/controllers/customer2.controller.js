@@ -53,7 +53,7 @@ export const getComments = async (req, res) => {
           clerkImages[u.clerk_id] = clerkUser.imageUrl;
         } catch (err) {
           console.log(`Failed to get image for ${u.clerk_id}:`, err.message);
-          clerkImages[u.clerk_id] = null; // fallback
+          clerkImages[u.clerk_id] = null; // fallback: the frontend shows the initial instead
         }
       })
     );
@@ -64,7 +64,8 @@ export const getComments = async (req, res) => {
       return {
         ...c,
         username: user ? `${user.first_name} ${user.last_name}` : "Anonymous",
-        imageUrl: user ? (clerkImages[user.clerk_id] || "https://via.placeholder.com/80") : "https://via.placeholder.com/80",
+        // via.placeholder.com no longer serves images; null lets the avatar fall back to the user's initial
+        imageUrl: user ? (clerkImages[user.clerk_id] || null) : null,
       };
     });
 

@@ -134,7 +134,7 @@ export const updateItem = async (req, res) => {
         // --Redis Sync for non-image fields
         if (!images || images.length === 0) {
             const { data: item } = await supabase.from("Items").select("*").eq("id", id).single();
-            if (item) {
+            if (item && redisClient.isReady) {
                 await redisClient.json.set(`product:${item.id}`, "$", {
                     id: item.id,
                     name: item.name ?? "",
@@ -176,7 +176,7 @@ export const updateItem = async (req, res) => {
                         .eq('shop_id', shop_id.id);
 
                     const { data: item } = await supabase.from("Items").select("*").eq("id", id).single();
-                    if (item) {
+                    if (item && redisClient.isReady) {
                         await redisClient.json.set(`product:${item.id}`, "$", {
                             id: item.id,
                             name: item.name ?? "",
@@ -254,7 +254,8 @@ export const deleteitem = async (req, res) => {
             await cloudinary.api.delete_resources(publicIdsToDelete);
         }
         await supabase.from("Items").delete().eq("id", item_id);
-        await redisClient.del(`product:${item_id}`);
+        // Keep the search cache in step, but don't fail the delete if Redis is down
+        if (redisClient.isReady) await redisClient.del(`product:${item_id}`).catch((e) => console.error("Redis del failed:", e.message));
         return res.status(200).json({ message: "Item deleted successfully" });
     } catch (error) {
         console.error("Error deleting item:", error);

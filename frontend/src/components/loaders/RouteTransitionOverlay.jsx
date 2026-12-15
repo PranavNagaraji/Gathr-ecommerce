@@ -10,11 +10,19 @@ export default function RouteTransitionOverlay({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [reduced, setReduced] = useState(false);
   const first = useRef(true);
   const timer = useRef(null);
 
-  // Respect prefers-reduced-motion: don't show overlay if user prefers less motion
-  const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Read prefers-reduced-motion after mount so server and first client render match.
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const onChange = (e) => setReduced(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (first.current) {
@@ -23,7 +31,7 @@ export default function RouteTransitionOverlay({
     }
     if (reduced) return;
 
-    // Trigger shutter overlay for a short, polished duration
+    // Show the progress bar briefly on route change
     setOpen(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setOpen(false), minShowMs);
@@ -32,6 +40,6 @@ export default function RouteTransitionOverlay({
   }, [pathname, reduced, minShowMs]);
 
   return (
-    <AnimatePresence>{open && <ShutterLoader open panelCount={panelCount} />}</AnimatePresence>
+    <AnimatePresence>{open && <ShutterLoader open panelCount={panelCount} durationMs={minShowMs} />}</AnimatePresence>
   );
 }

@@ -5,6 +5,8 @@ import axios from "axios";
 import { useState } from "react";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
+import { RAZORPAY_THEME_COLOR } from "@/components/theme/tokens";
 
 export default function RazorpayCheckout({ items, totalPrice, addressId }) {
   const { user } = useUser();
@@ -117,7 +119,7 @@ export default function RazorpayCheckout({ items, totalPrice, addressId }) {
           email: user.primaryEmailAddress?.emailAddress || "",
         },
         theme: {
-          color: "#3B82F6",
+          color: RAZORPAY_THEME_COLOR,
         },
       };
       const rzp = new window.Razorpay(options);
@@ -136,19 +138,17 @@ export default function RazorpayCheckout({ items, totalPrice, addressId }) {
   };
 
   return (
-    <div className="mt-6 border-t pt-4 text-right">
-      <p className="text-lg font-semibold">
+    <div className="mt-6 border-t border-[var(--border)] pt-4 text-right">
+      <p className="text-lg font-semibold tabular-nums">
         Total: ₹{totalPrice.toFixed(2)}
       </p>
       <button 
-        className={`p-2 rounded-lg m-2 font-medium ${
-          loading 
-            ? "bg-gray-400 text-gray-600 cursor-not-allowed" 
-            : "bg-blue-600 text-white hover:bg-blue-700"
-        }`}
+        className="btn btn-lg btn-primary m-2"
         onClick={handleRazorpayCheckout}
         disabled={loading}
+        aria-busy={loading || undefined}
       >
+        {loading ? <span className="spinner" aria-hidden="true" /> : <Lock className="h-4 w-4" aria-hidden="true" />}
         {loading ? "Processing..." : "Pay with Razorpay"}
       </button>
     </div>

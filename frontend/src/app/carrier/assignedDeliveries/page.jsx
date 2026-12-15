@@ -60,7 +60,7 @@ export default function AssignedDeliveriesList() {
   return (
     <div className="p-6 md:p-10 bg-[var(--background)] text-[var(--foreground)] min-h-screen">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Assigned Deliveries</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mb-2">Assigned Deliveries</h1>
         <p className="text-[var(--muted-foreground)] mb-6">
           Track and manage your active deliveries.
         </p>
@@ -68,7 +68,7 @@ export default function AssignedDeliveriesList() {
         {loading ? (
           <div className="grid gap-6">
             {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="border border-[var(--border)] rounded-2xl p-6 bg-[var(--card)] animate-pulse">
+              <div key={i} className="card p-6 motion-safe:animate-pulse">
                 <div className="h-5 w-48 bg-[var(--muted)] rounded mb-4" />
                 <div className="h-4 w-32 bg-[var(--muted)] rounded mb-2" />
                 <div className="h-4 w-64 bg-[var(--muted)] rounded mb-2" />
@@ -77,8 +77,8 @@ export default function AssignedDeliveriesList() {
             ))}
           </div>
         ) : orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-3xl p-12 bg-[var(--card)]/40">
-            <div className="w-20 h-20 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4 text-[var(--muted-foreground)]">
+          <div className="flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-12 bg-[var(--card)]">
+            <div className="w-20 h-20 rounded-full bg-[var(--secondary)] flex items-center justify-center mb-4 text-[var(--secondary-foreground)]">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
@@ -103,24 +103,24 @@ export default function AssignedDeliveriesList() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 12 }}
                     transition={{ duration: 0.25 }}
-                    className="border border-[var(--border)] rounded-2xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm hover:shadow-md transition-shadow flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
+                    className="card card-interactive p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
                   >
                     <div className="space-y-3 flex-1 w-full">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <h2 className="text-xl font-bold">Order #{shortId}</h2>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 capitalize">
-                          {order.status}
+                        <h2 className="text-lg font-semibold">Order <span className="font-mono tabular-nums">#{shortId}</span></h2>
+                        <span className={`badge capitalize ${({ ordered: 'badge-info', pending: 'badge-warning', accepted: 'badge-secondary', picked_up: 'badge-highlight', ontheway: 'badge-primary', delivered: 'badge-success', cancelled: 'badge-destructive' })[String(order.status || '').toLowerCase().replace(/'/g, '')] || 'badge-muted'}`}>
+                          {String(order.status || '').toLowerCase().replace(/'/g, '') === 'ontheway' ? 'On the way' : String(order.status || '').toLowerCase() === 'picked_up' ? 'Picked up' : order.status}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <h3 className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider">Shop Address</h3>
+                          <h3 className="eyebrow">Shop Address</h3>
                           <p className="text-sm font-semibold mt-0.5">{order.Shops?.shop_name}</p>
                           <p className="text-sm text-[var(--muted-foreground)]">{order.Shops?.address}</p>
                         </div>
                         <div>
-                          <h3 className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider">Delivery Address</h3>
+                          <h3 className="eyebrow">Delivery Address</h3>
                           <p className="text-sm font-semibold mt-0.5">{getShortAddress(order.Addresses)}</p>
                           <p className="text-sm text-[var(--muted-foreground)]">{order.Addresses?.address}</p>
                         </div>
@@ -128,19 +128,19 @@ export default function AssignedDeliveriesList() {
 
                       <div className="border-t border-[var(--border)] pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex-1">
-                          <span className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider block">Items Summary</span>
+                          <span className="eyebrow block">Items Summary</span>
                           <span className="text-sm mt-0.5 text-[var(--foreground)]">{itemsSummary}</span>
                         </div>
                         <div className="text-left sm:text-right shrink-0">
-                          <span className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider block">Order Total</span>
-                          <span className="text-lg font-black text-[var(--foreground)]">₹{order.amount_paid}</span>
+                          <span className="eyebrow block">Order Total</span>
+                          <span className="text-lg font-semibold tabular-nums text-[var(--foreground)]">₹{order.amount_paid}</span>
                         </div>
                       </div>
                     </div>
 
                     <button
                       onClick={() => router.push(`/carrier/assignedDeliveries/${order.id}`)}
-                      className="w-full md:w-auto px-6 py-3 font-semibold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity shrink-0 text-center"
+                      className="w-full md:w-auto btn btn-lg btn-primary shrink-0 text-center"
                     >
                       View Route
                     </button>

@@ -88,7 +88,9 @@ export const getPendingCarts = async (req, res) => {
                 );
                 
                 // Recalculate amount_paid for this merchant's shop items
-                order.amount_paid = calculateOrderTotalForShop(order, shop);
+                // Orders belong to one shop, so the stored amount is what the customer actually paid.
+                // Only estimate it when it's missing (the estimate uses fixed rates and the address's current distance).
+                if (order.amount_paid == null) order.amount_paid = calculateOrderTotalForShop(order, shop);
             }
             return order;
         });
@@ -199,7 +201,9 @@ export const get_all_carts = async (req,res)=>{
             );
             
             // Recalculate amount_paid for this merchant's shop items
-            order.amount_paid = calculateOrderTotalForShop(order, shop);
+            // Orders belong to one shop, so the stored amount is what the customer actually paid.
+                // Only estimate it when it's missing (the estimate uses fixed rates and the address's current distance).
+                if (order.amount_paid == null) order.amount_paid = calculateOrderTotalForShop(order, shop);
         }
         return order;
     });

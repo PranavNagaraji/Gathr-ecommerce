@@ -3,7 +3,7 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { CheckCircle, ShoppingBag, Package } from 'lucide-react';
+import { CheckCircle, ShoppingBag, Package, AlertTriangle } from 'lucide-react';
 
 export default function PaymentSuccess() {
   const { user } = useUser();
@@ -54,10 +54,10 @@ export default function PaymentSuccess() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Verifying your payment...</p>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4 py-10">
+        <div className="text-center" role="status" aria-live="polite">
+          <span className="spinner spinner-lg text-[var(--primary)] mx-auto mb-4 block" aria-hidden="true"></span>
+          <p className="text-[var(--muted-foreground)]">Verifying your payment...</p>
         </div>
       </div>
     );
@@ -65,17 +65,19 @@ export default function PaymentSuccess() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="max-w-md mx-auto">
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-            <div className="text-red-500 mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4 py-10">
+        <div className="w-full max-w-md mx-auto">
+          <div className="card rounded-2xl shadow-md p-8 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--destructive-soft)]">
+              <AlertTriangle className="h-7 w-7 text-[var(--destructive-soft-foreground)]" aria-hidden="true" />
+            </div>
+            <h1 className="font-display text-[1.75rem] leading-tight font-semibold text-[var(--foreground)] mb-2">
               Verification Error
             </h1>
-            <p className="text-gray-600 mb-6">{error}</p>
+            <p className="text-[var(--muted-foreground)] mb-6">{error}</p>
             <button
               onClick={() => router.push("/customer/getShops")}
-              className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              className="btn btn-lg btn-primary btn-block"
             >
               Continue Shopping
             </button>
@@ -86,55 +88,57 @@ export default function PaymentSuccess() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md mx-auto">
-        <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-          <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
+    <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4 py-10">
+      <div className="w-full max-w-md mx-auto">
+        <div className="card rounded-2xl shadow-md p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--success-soft)]">
+            <CheckCircle className="h-8 w-8 text-[var(--success)]" aria-hidden="true" />
+          </div>
           
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          <h1 className="font-display text-[1.75rem] leading-tight font-semibold text-[var(--foreground)] mb-2">
             Payment Successful!
           </h1>
           
-          <p className="text-gray-600 mb-6">
+          <p className="text-[var(--muted-foreground)] mb-6">
             Thank you for your purchase. Your payment has been processed successfully.
           </p>
 
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+          <div className="bg-[var(--success-soft)] border border-[var(--success)]/30 rounded-[var(--radius-md)] p-4 mb-6 text-sm">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-green-800 font-medium">Order ID:</span>
-              <span className="text-green-900 font-mono">#{orderDetails?.orderId}</span>
+              <span className="text-[var(--success-soft-foreground)] font-medium">Order ID:</span>
+              <span className="text-[var(--foreground)] font-mono tabular-nums">#{orderDetails?.orderId}</span>
             </div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-green-800 font-medium">Amount Paid:</span>
-              <span className="text-green-900 font-bold">₹{orderDetails?.amountPaid?.toFixed(2)}</span>
+              <span className="text-[var(--success-soft-foreground)] font-medium">Amount Paid:</span>
+              <span className="text-[var(--foreground)] font-semibold tabular-nums">₹{orderDetails?.amountPaid?.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-green-800 font-medium">Status:</span>
-              <span className="text-green-900 capitalize">{paymentStatus}</span>
+              <span className="text-[var(--success-soft-foreground)] font-medium">Status:</span>
+              <span className="badge badge-success capitalize">{paymentStatus}</span>
             </div>
           </div>
 
           <div className="space-y-3">
             <button
               onClick={() => router.push("/customer/getShops")}
-              className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
+              className="btn btn-lg btn-primary btn-block"
             >
-              <ShoppingBag className="h-4 w-4" />
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
               Continue Shopping
             </button>
             
             <button
               onClick={() => router.push("/customer/orders")}
-              className="w-full bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors font-medium flex items-center justify-center gap-2"
+              className="btn btn-lg btn-outline btn-block"
             >
-              <Package className="h-4 w-4" />
+              <Package className="h-4 w-4" aria-hidden="true" />
               View Orders
             </button>
           </div>
 
-          <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-            <h4 className="font-medium text-blue-900 mb-2">What's Next?</h4>
-            <p className="text-blue-800 text-sm">
+          <div className="mt-6 p-4 rounded-[var(--radius-md)] bg-[var(--info-soft)] text-left">
+            <h4 className="font-semibold text-[var(--info-soft-foreground)] mb-1.5">What's Next?</h4>
+            <p className="text-[var(--info-soft-foreground)] text-sm">
               Your order has been confirmed and will be processed by the merchant. 
               You'll receive updates on your order status.
             </p>

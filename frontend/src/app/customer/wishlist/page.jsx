@@ -2,12 +2,12 @@
 
 import { useAuth, useUser } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-import ReactDOM from "react-dom";
 import axios from "axios";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, ShoppingCart, ArrowLeft } from "lucide-react";
 import { toast } from "react-hot-toast";
+import ShopConflictModal from "@/components/ui/ShopConflictModal";
 
 export default function WishlistPage() {
   const { isSignedIn, user } = useUser();
@@ -136,18 +136,16 @@ export default function WishlistPage() {
   const cardVariants = { hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0 } };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 py-10">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 py-10">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-10">
           <div className="flex items-center gap-4 mb-6">
-            <Link href="/customer/getShops">
-              <button className="p-2 rounded-full hover:bg-[var(--muted)] transition-colors">
-                <ArrowLeft className="w-5 h-5" />
-              </button>
+            <Link href="/customer/getShops" aria-label="Back to shops" className="icon-btn">
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </Link>
             <div>
-              <h1 className="font-extrabold text-4xl sm:text-5xl tracking-tight">Your Wishlist</h1>
+              <h1 className="font-display font-semibold text-4xl sm:text-5xl leading-[1.08] tracking-[-0.015em]">Your Wishlist</h1>
               <p className="mt-2 text-[var(--muted-foreground)]">Save items you love and add them to cart anytime.</p>
             </div>
           </div>
@@ -155,9 +153,9 @@ export default function WishlistPage() {
 
         {/* Content */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-pulse">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 motion-safe:animate-pulse">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+              <div key={i} className="card overflow-hidden">
                 <div className="h-48 bg-[var(--muted)]" />
                 <div className="p-4 space-y-3">
                   <div className="h-5 w-2/3 bg-[var(--muted)] rounded" />
@@ -168,14 +166,14 @@ export default function WishlistPage() {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="text-center py-20">
-            <Heart className="mx-auto h-16 w-16 text-[var(--muted-foreground)] mb-4" />
+          <div className="text-center py-16 border border-dashed border-[var(--input)] rounded-2xl bg-[var(--card)]">
+            <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-[var(--secondary)]">
+              <Heart className="h-9 w-9 text-[var(--secondary-foreground)]" aria-hidden="true" />
+            </div>
             <h3 className="text-2xl font-semibold mb-2">Your wishlist is empty</h3>
             <p className="text-[var(--muted-foreground)] mb-8">Browse shops and add items to your wishlist by clicking the heart icon.</p>
-            <Link href="/customer/getShops">
-              <button className="px-6 py-3 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity font-semibold">
-                Explore Shops
-              </button>
+            <Link href="/customer/getShops" className="btn btn-lg btn-primary">
+              Explore Shops
             </Link>
           </div>
         ) : (
@@ -193,14 +191,14 @@ export default function WishlistPage() {
                     key={item.id} 
                     variants={cardVariants}
                     exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                    className="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                    className="card card-interactive overflow-hidden"
                   >
                     <Link href={`/customer/getShops/${item.shop_id}/item/${item.id}`}>
                       <div className="h-48 bg-[var(--muted)] overflow-hidden">
                         <img 
                           src={item.images?.[0]?.url || "/placeholder.png"} 
                           alt={item.name} 
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" 
+                          className="w-full h-full object-cover" 
                         />
                       </div>
                     </Link>
@@ -216,11 +214,11 @@ export default function WishlistPage() {
                           {item.description}
                         </p>
                         <div className="flex items-center justify-between mt-2">
-                          <span className="text-xl font-bold text-[var(--primary)]">
+                          <span className="text-lg font-semibold tabular-nums text-[var(--foreground)]">
                             ₹{item.price}
                           </span>
                           {item.category && item.category.length > 0 && (
-                            <span className="text-xs px-2 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
+                            <span className="badge badge-muted">
                               {item.category[0]}
                             </span>
                           )}
@@ -230,15 +228,16 @@ export default function WishlistPage() {
                       <div className="flex items-center gap-2">
                         <button 
                           onClick={() => addToCart(item.id)} 
-                          className="flex-1 px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity flex items-center justify-center gap-2 font-medium"
+                          className="btn btn-primary flex-1"
                         >
                           <ShoppingCart size={16} /> 
                           Add to Cart
                         </button>
                         <button 
                           onClick={() => removeFromWishlist(item.id)} 
-                          className="px-3 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)]/60 transition-colors flex items-center gap-1 text-red-500"
+                          className="grid h-11 w-11 place-items-center rounded-[var(--radius-md)] border border-[var(--input)] text-[var(--destructive)] hover:bg-[var(--destructive-soft)] transition-colors duration-150"
                           title="Remove from wishlist"
+                          aria-label="Remove from wishlist"
                         >
                           <Heart size={16} fill="currentColor" />
                         </button>
@@ -253,71 +252,12 @@ export default function WishlistPage() {
       </div>
 
       {/* Shop Conflict Modal — rendered via portal so it sits at document root */}
-      {mounted && shopConflictModal && ReactDOM.createPortal(
-        <div
-          style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)',
-          }}
-          onClick={(e) => { if (e.target === e.currentTarget) setShopConflictModal(false); }}
-        >
-          <div style={{
-            background: 'var(--card)', color: 'var(--card-foreground)',
-            border: '1px solid var(--border)', borderRadius: '1rem',
-            padding: '2rem', maxWidth: '420px', width: '90vw',
-            boxShadow: '0 25px 60px rgba(0,0,0,0.4)',
-            display: 'flex', flexDirection: 'column', gap: '1.25rem',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div style={{
-                width: '2.75rem', height: '2.75rem', borderRadius: '50%',
-                background: 'color-mix(in oklab, #ef4444 20%, var(--card))',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              }}>
-                <svg width="22" height="22" fill="none" stroke="#ef4444" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-              <div>
-                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>Different Shop Detected</h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', margin: '0.25rem 0 0' }}>Your cart has items from another shop.</p>
-              </div>
-            </div>
-            <p style={{ fontSize: '0.9rem', color: 'var(--muted-foreground)', lineHeight: 1.6, margin: 0 }}>
-              You can only order from one shop at a time. Clear your cart and add this item, or keep your current cart.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-              <button
-                disabled={clearCartBusy}
-                onClick={handleClearCartAndAdd}
-                style={{
-                  padding: '0.75rem 1rem', borderRadius: '0.625rem', border: 'none',
-                  cursor: clearCartBusy ? 'not-allowed' : 'pointer',
-                  background: '#ef4444', color: '#fff', fontWeight: 700, fontSize: '0.95rem',
-                  opacity: clearCartBusy ? 0.7 : 1, transition: 'opacity 0.15s',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                }}
-              >
-                {clearCartBusy ? 'Clearing…' : '🗑️  Clear Cart & Add'}
-              </button>
-              <button
-                disabled={clearCartBusy}
-                onClick={() => setShopConflictModal(false)}
-                style={{
-                  padding: '0.75rem 1rem', borderRadius: '0.625rem',
-                  border: '1px solid var(--border)', cursor: 'pointer',
-                  background: 'var(--muted)', color: 'var(--muted-foreground)',
-                  fontWeight: 600, fontSize: '0.95rem',
-                }}
-              >
-                Keep Cart
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <ShopConflictModal
+        open={mounted && shopConflictModal}
+        busy={clearCartBusy}
+        onConfirm={handleClearCartAndAdd}
+        onCancel={() => setShopConflictModal(false)}
+      />
     </div>
   );
 }

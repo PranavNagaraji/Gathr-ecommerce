@@ -9,5 +9,11 @@ import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
  * redirects the user to the `redirectUrlComplete` set in authenticateWithRedirect.
  */
 export default function SSOCallbackPage() {
-  return <AuthenticateWithRedirectCallback />;
+  return (
+    <div className="min-h-screen bg-[var(--background)] flex flex-col items-center justify-center gap-4" role="status" aria-live="polite">
+      <span className="spinner spinner-lg text-[var(--primary)]" aria-hidden="true" />
+      <p className="text-sm font-medium text-[var(--muted-foreground)]">Signing you in…</p>
+      <AuthenticateWithRedirectCallback />
+    </div>
+  );
 }

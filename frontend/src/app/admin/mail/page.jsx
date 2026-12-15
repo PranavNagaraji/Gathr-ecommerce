@@ -137,27 +137,27 @@ export default function AdminMailPage() {
   return (
     <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)] p-6">
       {toast && (
-        <div className="fixed top-4 right-4 z-[2000]">
-          <div className="rounded-lg bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] shadow px-4 py-2 text-sm">
+        <div className="fixed top-20 right-4 z-(--z-toast)" role="status" aria-live="polite">
+          <div className="rounded-xl bg-[var(--popover)] text-[var(--popover-foreground)] border border-[var(--border)] border-l-[3px] border-l-[var(--primary)] shadow-lg px-4 py-2.5 text-sm font-medium">
             {toast}
           </div>
         </div>
       )}
       <div className="max-w-3xl mx-auto">
         <header className="mb-6">
-          <h1 className="text-2xl font-bold">Admin Mail</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Admin Mail</h1>
           {note && <p className="mt-2 text-sm text-[var(--muted-foreground)]">{note}</p>}
         </header>
 
         <form onSubmit={onSend} className="grid gap-4">
           <div className="grid gap-2">
-            <label className="text-sm">To (comma-separated emails)</label>
-            <input value={to} onChange={(e)=>setTo(e.target.value)} placeholder="user1@example.com, user2@example.com" className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)]" />
+            <label className="text-sm font-medium">To (comma-separated emails)</label>
+            <input value={to} onChange={(e)=>setTo(e.target.value)} placeholder="user1@example.com, user2@example.com" className="input w-full" />
           </div>
           <div className="grid gap-2 md:grid-cols-3">
             <div className="grid gap-2 md:col-span-1">
-              <label className="text-sm">Template</label>
-              <select value={template} onChange={(e)=>setTemplate(e.target.value)} className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)]">
+              <label className="text-sm font-medium">Template</label>
+              <select value={template} onChange={(e)=>setTemplate(e.target.value)} className="input w-full">
                 <option value="warning">Warning</option>
                 <option value="notice">Notice</option>
                 <option value="policy">Policy Violation</option>
@@ -166,23 +166,24 @@ export default function AdminMailPage() {
               </select>
             </div>
             <div className="grid gap-2 md:col-span-2">
-              <label className="text-sm">Subject</label>
-              <input value={subject} onChange={(e)=>setSubject(e.target.value)} className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)]" />
+              <label className="text-sm font-medium">Subject</label>
+              <input value={subject} onChange={(e)=>setSubject(e.target.value)} className="input w-full" />
             </div>
           </div>
           <div className="grid gap-2">
-            <label className="text-sm">Body (plain text)</label>
-            <textarea rows={10} value={bodyText} onChange={(e)=>setBodyText(e.target.value)} className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-sm" />
+            <label className="text-sm font-medium">Body (plain text)</label>
+            <textarea rows={10} value={bodyText} onChange={(e)=>setBodyText(e.target.value)} className="input w-full h-auto min-h-48 py-3 text-sm" />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm">Preview</label>
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <label className="text-sm font-medium">Preview</label>
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
               <div className="p-3 text-xs text-[var(--muted-foreground)]">This is how it will look in the recipient's inbox.</div>
               <div className="min-h-[120px]" dangerouslySetInnerHTML={{ __html: buildHtml(subject, bodyText) }} />
             </div>
           </div>
           <div>
-            <button disabled={sending} type="submit" className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-60">
+            <button disabled={sending} type="submit" className="btn btn-primary">
+              {sending && <span className="spinner" aria-hidden="true" />}
               {sending ? "Sending…" : "Send Mail"}
             </button>
           </div>

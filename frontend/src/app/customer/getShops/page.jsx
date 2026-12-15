@@ -5,7 +5,9 @@ import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, Store } from "lucide-react";
+import { Heart, Store, MapPin, X, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import useModalA11y from "@/components/ui/useModalA11y";
+import { requestBrowserLocation } from "@/lib/geolocation";
 import { toast } from "react-hot-toast";
 
 function CustomerDashboardContent() {
@@ -19,6 +21,7 @@ function CustomerDashboardContent() {
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [showLocationPrompt, setShowLocationPrompt] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [locationError, setLocationError] = useState("");
   const [shops, setShops] = useState([]);
   const [recs, setRecs] = useState([]);
   const [recLoading, setRecLoading] = useState(false);
@@ -48,26 +51,20 @@ function CustomerDashboardContent() {
   const [itemImageMode, setItemImageMode] = useState(false);
   const [itemEmptyMessage, setItemEmptyMessage] = useState('');
 
-  const handleGeolocation = () => {
-    if (typeof window !== "undefined" && "geolocation" in navigator) {
-      setIsDetectingLocation(true);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const loc = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-          localStorage.setItem("userLocation", JSON.stringify(loc));
-          setLocation(loc);
-          setShowLocationPrompt(false);
-          setIsDetectingLocation(false);
-        },
-        (err) => {
-          console.warn("Geolocation permission denied or failed:", err);
-          setShowLocationPrompt(true);
-          setIsDetectingLocation(false);
-        },
-        { timeout: 5000 }
-      );
-    } else {
+  const handleGeolocation = async () => {
+    setLocationError("");
+    setIsDetectingLocation(true);
+    try {
+      const loc = await requestBrowserLocation({ hint: "Or pick a city or saved address below." });
+      localStorage.setItem("userLocation", JSON.stringify(loc));
+      setLocation(loc);
+      setShowLocationPrompt(false);
+    } catch (err) {
+      // Keep the modal open and say why, so the city / saved-address options can be used instead
+      setLocationError(err?.message || "Couldn't get your location. Pick a city below.");
       setShowLocationPrompt(true);
+    } finally {
+      setIsDetectingLocation(false);
     }
   };
 
@@ -424,64 +421,39 @@ function CustomerDashboardContent() {
   });
 
   // --- ANIMATION VARIANTS ---
-  const shapesVariants = {
-    float1: {
-      y: [0, -10, 0],
-      rotate: [0, 6, 0],
-      transition: { duration: 6, repeat: Infinity, ease: "easeInOut" },
-    },
-    float2: {
-      y: [0, -8, 0],
-      rotate: [0, -8, 0],
-      transition: { duration: 5.2, repeat: Infinity, ease: "easeInOut" },
-    },
-    float3: {
-      y: [0, -6, 0],
-      rotate: [0, 5, 0],
-      transition: { duration: 7, repeat: Infinity, ease: "easeInOut" },
-    },
-  };
-
   const gridVariants = {
     hidden: {},
-    show: { transition: { staggerChildren: 0.08 } },
+    show: { transition: { staggerChildren: 0.03 } },
   };
 
   const cardVariants = {
     hidden: {
       opacity: 0,
-      y: 50,
+      y: 8,
     },
     show: {
       opacity: 1,
       y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 80,
-        damping: 12,
-      },
-    },
-    hover: {
-      scale: 1.02,
-      transition: { duration: 0.2, ease: "easeOut" },
+      transition: { duration: 0.26, ease: [0.05, 0.7, 0.1, 1] },
     },
   };
 
-  const buttonTap = { scale: 0.97 };
+  const locationModalRef = useModalA11y(showLocationPrompt && isMounted, location ? () => setShowLocationPrompt(false) : undefined);
+  const recsModalRef = useModalA11y(showRecs, () => setShowRecs(false));
 
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary)]" />
+        <div className="spinner spinner-lg text-[var(--primary)]" role="status" aria-label="Loading" />
       </div>
     );
   }
 
   return (
     <>
-      <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 relative">
+      <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 pt-8 relative">
       {/* Floating FAB to open Recommendations */}
-      <div className="z-50 fixed bottom-6 right-6">
+      <div className="z-(--z-fab) fixed bottom-6 right-6">
         <motion.button
           type="button"
           onClick={() => setShowRecs(true)}
@@ -489,23 +461,18 @@ function CustomerDashboardContent() {
           suppressHydrationWarning={true}
           initial={{ scale: 0.98, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.97 }}
-          className="group relative h-14 w-14 grid place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg border border-[color-mix(in_oklab,var(--primary),black_15%)] fixed bottom-6 right-6 z-50"
+          className="group h-14 w-14 grid place-items-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg hover:bg-[var(--primary-hover)] hover:shadow-xl transition-[background-color,box-shadow] duration-150 ease-standard"
         >
-          {/* subtle halo */}
-          <span className="absolute inset-0 rounded-full bg-[var(--primary)]/25 blur-xl -z-10" />
           {/* icon */}
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6">
-            <path d="M12 2l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8L12 12.9 7.8 15l1.1-4.8L5.2 7l4.9-.4L12 2z"/>
-          </svg>
-          {/* hover tooltip */}
-          <span className="pointer-events-none absolute -left-2 -translate-x-full top-1/2 -translate-y-1/2 whitespace-nowrap text-xs px-2 py-1 rounded-md bg-[var(--popover)] text-[var(--popover-foreground)] border border-[var(--border)] opacity-0 group-hover:opacity-100 transition-opacity">Recommendations</span>
+          <Sparkles className="h-6 w-6" aria-hidden="true" />
+          {/* tooltip (hover and keyboard focus) */}
+          <span className="pointer-events-none absolute -left-2 -translate-x-full top-1/2 -translate-y-1/2 whitespace-nowrap text-xs font-medium px-2 py-1 rounded-md bg-[var(--popover)] text-[var(--popover-foreground)] border border-[var(--border)] shadow-md opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150">Recommendations</span>
         </motion.button>
       </div>
       {/* Header */}
       <div className="max-w-5xl mx-auto text-center mb-10">
-        <h1 className="font-extrabold text-4xl sm:text-5xl md:text-6xl leading-tight tracking-tight text-[var(--foreground)]">
+        <h1 className="font-display font-semibold text-4xl sm:text-5xl leading-[1.08] tracking-[-0.015em] text-[var(--foreground)]">
           Explore Shops Near You
         </h1>
         <p className="mt-4 text-[var(--muted-foreground)] text-base sm:text-lg max-w-2xl mx-auto">
@@ -514,8 +481,9 @@ function CustomerDashboardContent() {
         {location && (
           <button
             onClick={() => setShowLocationPrompt(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-[var(--muted)]/50 hover:bg-[var(--muted)] text-xs font-semibold border border-[var(--border)] rounded-full transition mt-4 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            className="chip mt-4 text-xs font-semibold"
           >
+            <MapPin className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
             <span>{locationLabel}</span>
             <span className="text-[var(--muted-foreground)] ml-0.5 font-normal">(Change)</span>
           </button>
@@ -524,15 +492,15 @@ function CustomerDashboardContent() {
 
       {/* Recommendations Overlay */}
       {showRecs && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowRecs(false)} />
-          <div className="relative w-full sm:max-w-6xl max-h-[85vh] overflow-auto rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] shadow-xl p-5 sm:p-6">
+        <div className="fixed inset-0 z-(--z-modal) flex items-end sm:items-center justify-center">
+          <div className="absolute inset-0 bg-[var(--backdrop)] backdrop-blur-[2px]" onClick={() => setShowRecs(false)} />
+          <div ref={recsModalRef} role="dialog" aria-modal="true" aria-labelledby="recs-title" tabIndex={-1} className="modal-panel relative w-full sm:max-w-6xl max-h-[85vh] overflow-auto rounded-b-none sm:rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl sm:text-2xl font-bold">Recommended for you</h2>
+              <h2 id="recs-title" className="font-display text-xl sm:text-2xl font-semibold">Recommended for you</h2>
               <button
                 type="button"
                 onClick={() => setShowRecs(false)}
-                className="px-3 py-2 rounded-md border border-[var(--border)] hover:bg-[var(--muted)]/50"
+                className="btn btn-sm btn-outline"
               >
                 Close
               </button>
@@ -543,7 +511,7 @@ function CustomerDashboardContent() {
             {recs?.length ? (
               <motion.div initial="hidden" animate="show" variants={gridVariants} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
                 {recs.map((it) => (
-                  <motion.div key={it.id} variants={cardVariants} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+                  <motion.div key={it.id} variants={cardVariants} className="card card-interactive overflow-hidden">
                     <Link href={`/customer/getShops/${it.shop_id}/item/${it.id}`} className="block">
                       <div className="aspect-[4/3] bg-[var(--muted)]">
                         <img src={it.images?.[0]?.url || "/placeholder.png"} alt={it.name} className="w-full h-full object-cover" />
@@ -552,16 +520,16 @@ function CustomerDashboardContent() {
                         <div className="mt-1 flex flex-wrap gap-2 min-h-[28px]">
                           {Array.isArray(it.category) ? (
                             it.category.map((cat, i) => (
-                              <span key={i} className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{cat}</span>
+                              <span key={i} className="badge badge-muted">{cat}</span>
                             ))
                           ) : (
                             it.category ? (
-                              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{it.category}</span>
+                              <span className="badge badge-muted">{it.category}</span>
                             ) : null
                           )}
                         </div>
-                        <h3 className="font-bold text-lg mt-2 truncate">{it.name}</h3>
-                        <p className="text-2xl font-bold text-[var(--primary)] mt-1">₹{it.price}</p>
+                        <h3 className="font-semibold text-[1.0625rem] mt-2 truncate">{it.name}</h3>
+                        <p className="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-1">₹{it.price}</p>
                       </div>
                     </Link>
                   </motion.div>
@@ -575,8 +543,8 @@ function CustomerDashboardContent() {
       )}
       
       {/* Search + Filter */}
-      <div className="relative z-50 max-w-4xl mx-auto mb-12">
-        <div className="flex flex-col sm:flex-row gap-8 items-center justify-center">
+      <div className="relative z-(--z-dropdown) max-w-4xl mx-auto mb-12">
+        <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
           <div className="flex-1 w-full">
             <label className="sr-only">Search shops</label>
             <div className="relative">
@@ -586,7 +554,7 @@ function CustomerDashboardContent() {
                 suppressHydrationWarning={true}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search shops, eg. bakery, bookstore..."
-                className="w-full px-5 py-3 bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-sm placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 rounded-lg"
+                className="input w-full h-12 pl-5 pr-28 rounded-full shadow-xs"
               />
               {/* Voice for shops search */}
               <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -596,21 +564,16 @@ function CustomerDashboardContent() {
                   aria-label="Voice search shops"
                   suppressHydrationWarning={true}
                   onClick={() => startVoice((t)=>setSearch(t), setShopVoiceBusy)}
-                  className={`relative overflow-visible p-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50 ${shopVoiceBusy ? 'ring-2 ring-[var(--primary)]/40' : ''}`}
+                  aria-pressed={shopVoiceBusy}
+                  className={`relative overflow-visible grid h-8 w-8 place-items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed ${shopVoiceBusy ? 'bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]'}`}
                   disabled={shopVoiceBusy}
                 >
                   {shopVoiceBusy && (
                     <>
                       <motion.span
                         layoutId="shop-voice-pulse-1"
-                        className="pointer-events-none absolute -inset-2 rounded-full bg-[var(--primary)]/15"
-                        animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.8, 0.5] }}
-                        transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
-                      />
-                      <motion.span
-                        layoutId="shop-voice-pulse-2"
-                        className="pointer-events-none absolute -inset-3 rounded-full bg-[var(--primary)]/10"
-                        animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.6, 0.3] }}
+                        className="pointer-events-none absolute -inset-1 rounded-full ring-2 ring-[var(--destructive)]/40"
+                        animate={{ opacity: [0.35, 0.7, 0.35] }}
                         transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
                       />
                     </>
@@ -620,8 +583,6 @@ function CustomerDashboardContent() {
                     viewBox="0 0 24 24"
                     fill="currentColor"
                     className="w-4 h-4 relative"
-                    animate={shopVoiceBusy ? { y: [0, -1.5, 0] } : {}}
-                    transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
                   >
                     <path d="M12 14a3 3 0 003-3V7a3 3 0 10-6 0v4a3 3 0 003 3z"/>
                     <path d="M19 11a7 7 0 11-14 0h2a5 5 0 1010 0h2z"/>
@@ -639,22 +600,22 @@ function CustomerDashboardContent() {
               type="button"
               onClick={() => setCatOpen((o) => !o)}
               suppressHydrationWarning={true}
-              className="w-full px-4 py-3 bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-sm rounded-lg flex items-center justify-between"
+              className="input w-full h-12 flex items-center justify-between shadow-xs"
               aria-haspopup="listbox"
               aria-expanded={catOpen}
             >
               <span className="truncate">{selectedCategory}</span>
-              <svg className={`w-4 h-4 transition-transform ${catOpen ? "rotate-180" : "rotate-0"}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clipRule="evenodd" /></svg>
+              <svg className={`w-4 h-4 text-[var(--muted-foreground)] transition-transform duration-200 ease-standard ${catOpen ? "rotate-180" : "rotate-0"}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clipRule="evenodd" /></svg>
             </button>
             {catOpen && (
-              <ul role="listbox" className="absolute z-30 mt-2 w-full max-h-60 overflow-auto bg-[var(--popover)] text-[var(--popover-foreground)] border border-[var(--border)] rounded-lg shadow-lg">
+              <ul role="listbox" className="menu absolute z-(--z-dropdown) mt-2 w-full max-h-60 overflow-auto">
                 {categories.map((cat, idx) => (
                   <li
                     key={idx}
                     role="option"
                     aria-selected={selectedCategory === cat}
                     onClick={() => { setSelectedCategory(cat); setCatOpen(false); }}
-                    className={`px-4 py-2 cursor-pointer hover:bg-[var(--accent)]/40 ${selectedCategory === cat ? "bg-[var(--accent)]/30" : ""}`}
+                    className={`menu-item ${selectedCategory === cat ? "menu-item-selected" : ""}`}
                   >
                     {cat}
                   </li>
@@ -673,7 +634,7 @@ function CustomerDashboardContent() {
               suppressHydrationWarning={true}
               onChange={(e) => { setItemQuery(e.target.value); setItemPage(1); }}
               placeholder="Search items across nearby shops (e.g., bread, onions, shampoo)"
-              className="w-full px-5 py-3 bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-sm placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 rounded-lg"
+              className="input w-full h-12 pl-5 pr-28 rounded-full shadow-xs"
             />
             {/* Voice + AI for item search */}
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -683,21 +644,16 @@ function CustomerDashboardContent() {
                 aria-label="Voice search items"
                 suppressHydrationWarning={true}
                 onClick={() => startVoice((t)=>{ setItemQuery(t); setItemPage(1); }, setItemVoiceBusy)}
-                className={`relative overflow-visible p-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50 ${itemVoiceBusy ? 'ring-2 ring-[var(--primary)]/40' : ''}`}
+                aria-pressed={itemVoiceBusy}
+                className={`relative overflow-visible grid h-8 w-8 place-items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed ${itemVoiceBusy ? 'bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]'}`}
                 disabled={itemVoiceBusy}
               >
                 {itemVoiceBusy && (
                   <>
                     <motion.span
                       layoutId="item-voice-pulse-1"
-                      className="pointer-events-none absolute -inset-2 rounded-full bg-[var(--primary)]/15"
-                      animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.8, 0.5] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
-                    />
-                    <motion.span
-                      layoutId="item-voice-pulse-2"
-                      className="pointer-events-none absolute -inset-3 rounded-full bg-[var(--primary)]/10"
-                      animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.6, 0.3] }}
+                      className="pointer-events-none absolute -inset-1 rounded-full ring-2 ring-[var(--destructive)]/40"
+                      animate={{ opacity: [0.35, 0.7, 0.35] }}
                       transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
                     />
                   </>
@@ -707,8 +663,6 @@ function CustomerDashboardContent() {
                   viewBox="0 0 24 24"
                   fill="currentColor"
                   className="w-4 h-4 relative"
-                  animate={itemVoiceBusy ? { y: [0, -1.5, 0] } : {}}
-                  transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
                 >
                   <path d="M12 14a3 3 0 003-3V7a3 3 0 10-6 0v4a3 3 0 003 3z"/>
                   <path d="M19 11a7 7 0 11-14 0h2a5 5 0 1010 0h2z"/>
@@ -716,7 +670,7 @@ function CustomerDashboardContent() {
                 </motion.svg>
               </button>
               <div className="relative">
-                <button type="button" title="Visual search" aria-haspopup="menu" aria-expanded={itemAiOpen} suppressHydrationWarning={true} onClick={() => setItemAiOpen((o)=>!o)} className="p-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50" disabled={itemAiBusy}>
+                <button type="button" title="Visual search" aria-haspopup="menu" aria-expanded={itemAiOpen} suppressHydrationWarning={true} onClick={() => setItemAiOpen((o)=>!o)} className="grid h-8 w-8 place-items-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed" disabled={itemAiBusy}>
                   {itemAiBusy ? (
                     <motion.span className="inline-block h-4 w-4 rounded-full border-2 border-[var(--primary)] border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} />
                   ) : (
@@ -724,9 +678,9 @@ function CustomerDashboardContent() {
                   )}
                 </button>
                 {itemAiOpen && (
-                  <div role="menu" className="absolute right-0 mt-2 w-48 rounded-md border border-[var(--border)] bg-[var(--popover)] text-[var(--popover-foreground)] shadow-2xl ring-1 ring-black/5 backdrop-blur-sm z-[100000]">
-                    <button type="button" className="w-full text-left px-3 py-2 hover:bg-[var(--muted)]/50" onClick={() => itemCameraRef.current && itemCameraRef.current.click()} disabled={itemAiBusy}>Use Camera</button>
-                    <button type="button" className="w-full text-left px-3 py-2 hover:bg-[var(--muted)]/50" onClick={() => itemUploadRef.current && itemUploadRef.current.click()} disabled={itemAiBusy}>Upload Photo</button>
+                  <div role="menu" className="menu absolute right-0 mt-2 w-48 z-(--z-popover)">
+                    <button type="button" role="menuitem" className="menu-item" onClick={() => itemCameraRef.current && itemCameraRef.current.click()} disabled={itemAiBusy}>Use Camera</button>
+                    <button type="button" role="menuitem" className="menu-item" onClick={() => itemUploadRef.current && itemUploadRef.current.click()} disabled={itemAiBusy}>Upload Photo</button>
                   </div>
                 )}
                 {/* Hidden file inputs */}
@@ -750,14 +704,14 @@ function CustomerDashboardContent() {
                   type="button"
                   onClick={() => setItemPage((p) => Math.max(1, p - 1))}
                   disabled={itemPage <= 1 || itemLoading}
-                  className="px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] disabled:opacity-50"
+                  className="btn btn-sm btn-outline"
                 >Prev</button>
-                <span className="text-sm text-[var(--muted-foreground)]">Page {itemPage} of {itemTotalPages}</span>
+                <span className="text-sm text-[var(--muted-foreground)] tabular-nums">Page {itemPage} of {itemTotalPages}</span>
                 <button
                   type="button"
                   onClick={() => setItemPage((p) => Math.min(itemTotalPages, p + 1))}
                   disabled={itemPage >= itemTotalPages || itemLoading}
-                  className="px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] disabled:opacity-50"
+                  className="btn btn-sm btn-outline"
                 >Next</button>
               </div>
             )}
@@ -766,7 +720,7 @@ function CustomerDashboardContent() {
           {itemLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden animate-pulse">
+                <div key={i} className="card overflow-hidden motion-safe:animate-pulse">
                   <div className="aspect-[4/3] bg-[var(--muted)]" />
                   <div className="p-4 space-y-3">
                     <div className="h-5 w-2/3 bg-[var(--muted)] rounded" />
@@ -787,27 +741,27 @@ function CustomerDashboardContent() {
           ) : (
             <motion.div initial="hidden" animate="show" variants={gridVariants} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
               {itemResults.map((it) => (
-                <motion.div key={it.id} variants={cardVariants} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+                <motion.div key={it.id} variants={cardVariants} className="card card-interactive overflow-hidden">
                   <Link href={`/customer/getShops/${it.shop_id}/item/${it.id}`} className="block">
                     <div className="aspect-[4/3] bg-[var(--muted)] relative">
                       <img src={it.images?.[0]?.url || "/placeholder.png"} alt={it.name} className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(it.id); }}
-                        className="absolute top-2 right-2 p-2 rounded-full bg-[var(--card)]/90 border border-[var(--border)] shadow-sm hover:bg-[var(--muted)]/80 z-10"
+                        className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--card)]/90 border border-[var(--border)] shadow-sm hover:bg-[var(--accent)] transition-colors duration-150 z-10"
                         aria-pressed={wishlistIds.has(it.id)}
                       >
-                        <Heart className={wishlistIds.has(it.id) ? "text-red-500" : "text-[var(--foreground)]"} fill={wishlistIds.has(it.id) ? "currentColor" : "none"} size={16} />
+                        <Heart className={wishlistIds.has(it.id) ? "text-[var(--destructive)]" : "text-[var(--foreground)]"} fill={wishlistIds.has(it.id) ? "currentColor" : "none"} size={16} />
                       </button>
                     </div>
                     <div className="p-4">
                       <div className="mt-1 flex flex-wrap gap-2 min-h-[28px]">
                         {Array.isArray(it.category) && it.category.slice(0, 2).map((cat, i) => (
-                          <span key={i} className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{cat}</span>
+                          <span key={i} className="badge badge-muted">{cat}</span>
                         ))}
                       </div>
-                      <h3 className="font-bold text-lg mt-2 truncate">{it.name}</h3>
-                      <p className="text-2xl font-bold text-[var(--primary)] mt-1">₹{it.price}</p>
+                      <h3 className="font-semibold text-[1.0625rem] mt-2 truncate">{it.name}</h3>
+                      <p className="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-1">₹{it.price}</p>
                     </div>
                   </Link>
                 </motion.div>
@@ -821,7 +775,7 @@ function CustomerDashboardContent() {
         {shopsLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="relative bg-[var(--card)] text-[var(--card-foreground)] rounded-2xl shadow-md overflow-hidden border border-[var(--border)] animate-pulse">
+              <div key={i} className="card relative overflow-hidden motion-safe:animate-pulse">
                 <div className="h-44 md:h-48 bg-[var(--muted)]" />
                 <div className="p-4 space-y-3">
                   <div className="h-5 w-2/3 bg-[var(--muted)] rounded" />
@@ -832,13 +786,13 @@ function CustomerDashboardContent() {
             ))}
           </div>
         ) : filteredShops.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-2xl p-10 bg-[var(--card)]/40">
-            <div className="w-24 h-24 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4">
-              <Store className="w-10 h-10 text-[var(--muted-foreground)]" />
+          <div className="mt-10 flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)]">
+            <div className="w-20 h-20 rounded-full bg-[var(--secondary)] flex items-center justify-center mb-4">
+              <Store className="w-9 h-9 text-[var(--secondary-foreground)]" aria-hidden="true" />
             </div>
             <h2 className="text-2xl font-semibold">No shops nearby</h2>
             <p className="mt-2 text-[var(--muted-foreground)] max-w-md">We couldn't find shops based on your current filters or location. Try adjusting filters or check again later.</p>
-            <a href="/customer/getShops" className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">
+            <a href="/customer/getShops" className="btn btn-primary mt-6">
               Refresh
             </a>
           </div>
@@ -848,8 +802,8 @@ function CustomerDashboardContent() {
               {filteredShops.map((shop, idx) => {
                 const isInactive = shop.active === false;
                 const cardInner = (
-                  <motion.div whileTap={isInactive ? undefined : { scale: 0.99 }} className="rounded-2xl overflow-hidden shadow-md transition">
-                    <div className="h-44 md:h-48 bg-gradient-to-b from-[var(--muted)] to-[var(--card)] overflow-hidden">
+                  <motion.div whileTap={isInactive ? undefined : { scale: 0.99 }} className="overflow-hidden">
+                    <div className="h-44 md:h-48 bg-[var(--muted)] overflow-hidden">
                       <img
                         src={shop.image?.url || "/placeholder.png"}
                         alt={shop.shop_name}
@@ -857,9 +811,10 @@ function CustomerDashboardContent() {
                       />
                     </div>
 
-                    <div className="bg-[var(--card)] p-4 md:p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
+                    <div className="p-4 md:p-5">
+                      {/* Stacked: the name, tags and footer previously shared one flex row, squeezing the name to "Fr…" */}
+                      <div className="flex flex-col">
+                        <div className="min-w-0">
                           <h3 className="text-[var(--card-foreground)] text-lg md:text-xl font-semibold truncate">
                             {shop.shop_name}
                           </h3>
@@ -875,7 +830,7 @@ function CustomerDashboardContent() {
                             return (
                               <span
                                 key={i}
-                                className={`text-xs font-semibold px-3 py-1 rounded-full ${isHighlight ? "bg-[color-mix(in_oklab,var(--success),white_85%)] text-[var(--success)]" : "bg-[var(--muted)] text-[var(--muted-foreground)]"}`}
+                                className={`badge ${isHighlight ? "badge-highlight" : "badge-muted"}`}
                               >
                                 {category}
                               </span>
@@ -908,17 +863,16 @@ function CustomerDashboardContent() {
                     variants={cardVariants}
                     initial="hidden"
                     animate="show"
-                    whileHover={isInactive ? undefined : "hover"}
-                    delay={idx * 0.1}
+                    transition={{ delay: Math.min(idx, 8) * 0.03 }}
                     aria-disabled={isInactive}
-                    className={`relative bg-[var(--card)] text-[var(--card-foreground)] rounded-2xl shadow-md overflow-hidden border border-[var(--border)] transition-colors duration-200 ${
-                      isInactive ? "opacity-75 cursor-not-allowed" : "hover:bg-[var(--muted)]/40 dark:hover:bg-[var(--muted)]/20"
+                    className={`card relative overflow-hidden ${
+                      isInactive ? "opacity-75 cursor-not-allowed" : "card-interactive"
                     }`}
                   >
                     {isInactive && (
                       <>
                         <div className="absolute inset-0 z-20 bg-[var(--muted)]/55 pointer-events-none" />
-                        <div className="absolute left-3 top-3 z-30 rounded-full border border-[var(--border)] bg-[var(--card)]/95 px-3 py-1 text-xs font-semibold text-[var(--muted-foreground)] shadow-sm">
+                        <div className="badge badge-muted absolute left-3 top-3 z-30 border border-[var(--border)] shadow-sm">
                           Currently Unavailable
                         </div>
                       </>
@@ -933,7 +887,7 @@ function CustomerDashboardContent() {
                         </svg>
                       </span>
                     ) : (
-                      <Link href={`/customer/getShops/${shop.id}/about`} aria-label="Shop details" className="absolute top-3 right-3 z-10 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--card)]/80 border border-[var(--border)] hover:bg-[var(--muted)]/60">
+                      <Link href={`/customer/getShops/${shop.id}/about`} aria-label="Shop details" className="absolute top-3 right-3 z-10 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--card)]/90 border border-[var(--border)] shadow-sm hover:bg-[var(--accent)] transition-colors duration-150">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="w-4 h-4">
                           <circle cx="12" cy="12" r="9" />
                           <path d="M12 8h.01" />
@@ -958,21 +912,19 @@ function CustomerDashboardContent() {
       </div>
     </div>
     {showLocationPrompt && isMounted && createPortal(
-      <div className="fixed inset-0 z-[20000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-        <div className="bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 relative">
+      <div className="modal-backdrop flex items-center justify-center p-4">
+        <div ref={locationModalRef} role="dialog" aria-modal="true" aria-labelledby="location-modal-title" tabIndex={-1} className="modal-panel max-w-md w-full p-6 flex flex-col gap-5 relative">
           {location && (
             <button
               onClick={() => setShowLocationPrompt(false)}
-              className="absolute right-4 top-4 p-1.5 rounded-full hover:bg-[var(--muted)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition"
+              className="icon-btn absolute right-3 top-3"
               aria-label="Close"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-[var(--foreground)]">Select Your Location</h2>
+            <h2 id="location-modal-title" className="font-display text-2xl font-semibold text-[var(--foreground)]">Select Your Location</h2>
             <p className="text-sm text-[var(--muted-foreground)] mt-2">
               We need your location to show shops and products near you.
             </p>
@@ -982,19 +934,24 @@ function CustomerDashboardContent() {
             <button
               onClick={handleGeolocation}
               disabled={isDetectingLocation}
-              className="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition flex items-center justify-center gap-2 disabled:opacity-75"
+              className="btn btn-lg btn-primary btn-block"
             >
               {isDetectingLocation ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[var(--primary-foreground)]" />
+                  <span className="spinner" aria-hidden="true" />
                   Detecting Location...
                 </>
               ) : (
                 "Use Browser Location"
               )}
             </button>
+            {locationError ? (
+              <p role="alert" className="rounded-[var(--radius-md)] bg-[var(--destructive-soft)] px-3 py-2 text-sm text-[var(--destructive-soft-foreground)]">
+                {locationError}
+              </p>
+            ) : null}
 
-            <div className="text-xs text-[var(--muted-foreground)] font-bold uppercase tracking-wider text-center my-1">
+            <div className="text-xs text-[var(--muted-foreground)] font-semibold uppercase tracking-[0.08em] text-center my-1">
               Or Select an Indian City
             </div>
 
@@ -1009,7 +966,7 @@ function CustomerDashboardContent() {
                   setShowLocationPrompt(false);
                 }}
                 defaultValue=""
-                className="w-full px-4 py-3 bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 rounded-xl text-sm font-medium cursor-pointer"
+                className="input w-full text-sm font-medium cursor-pointer"
               >
                 <option value="" disabled>Select a city...</option>
                 <option value="19.0760,72.8777">Mumbai</option>
@@ -1025,7 +982,7 @@ function CustomerDashboardContent() {
 
             {savedAddresses.length > 0 && (
               <>
-                <div className="text-xs text-[var(--muted-foreground)] font-bold uppercase tracking-wider text-center my-1">
+                <div className="text-xs text-[var(--muted-foreground)] font-semibold uppercase tracking-[0.08em] text-center my-1">
                   Or Use a Saved Address
                 </div>
                 <div className="max-h-40 overflow-y-auto flex flex-col gap-2 pr-1">
@@ -1042,7 +999,7 @@ function CustomerDashboardContent() {
                           setLocation(loc);
                           setShowLocationPrompt(false);
                         }}
-                        className="w-full text-left p-3 rounded-xl border border-[var(--border)] hover:bg-[var(--muted)]/50 transition text-sm flex flex-col"
+                        className="w-full text-left p-3 rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--accent)] hover:border-[var(--input)] transition-colors duration-150 text-sm flex flex-col"
                       >
                         <span className="font-semibold text-[var(--foreground)]">{addr.title}</span>
                         <span className="text-xs text-[var(--muted-foreground)] truncate">{addr.address}</span>

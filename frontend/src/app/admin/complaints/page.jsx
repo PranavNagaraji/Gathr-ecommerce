@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { useAuth } from "@clerk/nextjs";
+import useModalA11y from "@/components/ui/useModalA11y";
 
 export default function AdminComplaintsPage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function AdminComplaintsPage() {
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const complaintModalRef = useModalA11y(modalOpen, () => setModalOpen(false));
   const [modalMessage, setModalMessage] = useState("");
 
   useEffect(() => {
@@ -86,14 +88,14 @@ export default function AdminComplaintsPage() {
     <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)] p-6">
       <div className="max-w-5xl mx-auto">
         <header className="mb-6">
-          <h1 className="text-2xl font-bold">Complaints</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Complaints</h1>
           {note && <p className="mt-2 text-sm text-[var(--muted-foreground)]">{note}</p>}
         </header>
 
         <div className="mb-4 grid gap-2 md:grid-cols-4">
           <div className="flex flex-col gap-1">
-            <label className="text-xs">Status</label>
-            <select value={filter} onChange={(e)=>setFilter(e.target.value)} className="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-sm">
+            <label className="text-xs font-medium text-[var(--muted-foreground)]">Status</label>
+            <select value={filter} onChange={(e)=>setFilter(e.target.value)} className="input w-full text-sm">
               <option value="all">All</option>
               <option value="open">Open</option>
               <option value="resolved">Resolved</option>
@@ -101,11 +103,11 @@ export default function AdminComplaintsPage() {
           </div>
 
         {modalOpen && (
-          <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4" onClick={()=>setModalOpen(false)}>
-            <div className="w-full max-w-2xl rounded-2xl bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] shadow-xl" onClick={(e)=>e.stopPropagation()}>
+          <div className="modal-backdrop flex items-center justify-center p-4" onClick={()=>setModalOpen(false)}>
+            <div ref={complaintModalRef} role="dialog" aria-modal="true" aria-labelledby="complaint-modal-title" tabIndex={-1} className="modal-panel w-full max-w-2xl max-h-[85vh] overflow-y-auto" onClick={(e)=>e.stopPropagation()}>
               <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
-                <h3 className="text-lg font-semibold">Complaint Message</h3>
-                <button className="px-3 py-1 rounded-md border border-[var(--border)]" onClick={()=>setModalOpen(false)}>Close</button>
+                <h3 id="complaint-modal-title" className="text-lg font-semibold">Complaint Message</h3>
+                <button className="btn btn-sm btn-outline" onClick={()=>setModalOpen(false)}>Close</button>
               </div>
               <div className="p-4">
                 <pre className="whitespace-pre-wrap text-sm leading-6">{modalMessage}</pre>
@@ -114,74 +116,74 @@ export default function AdminComplaintsPage() {
           </div>
         )}
           <div className="flex flex-col gap-1">
-            <label className="text-xs">Search (name, email, clerk id, message)</label>
-            <input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search..." className="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-sm" />
+            <label className="text-xs font-medium text-[var(--muted-foreground)]">Search (name, email, clerk id, message)</label>
+            <input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search..." className="input w-full text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs">From</label>
-            <input type="date" value={from} onChange={(e)=>setFrom(e.target.value)} className="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-sm" />
+            <label className="text-xs font-medium text-[var(--muted-foreground)]">From</label>
+            <input type="date" value={from} onChange={(e)=>setFrom(e.target.value)} className="input w-full text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs">To</label>
-            <input type="date" value={to} onChange={(e)=>setTo(e.target.value)} className="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-sm" />
+            <label className="text-xs font-medium text-[var(--muted-foreground)]">To</label>
+            <input type="date" value={to} onChange={(e)=>setTo(e.target.value)} className="input w-full text-sm" />
           </div>
           <div className="md:col-span-4 flex gap-2">
-            <button onClick={fetchComplaints} className="px-3 py-2 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-sm">Apply</button>
-            <button onClick={()=>{setFilter("all");setSearch("");setFrom("");setTo("");fetchComplaints();}} className="px-3 py-2 rounded-md border border-[var(--border)] text-sm">Reset</button>
+            <button onClick={fetchComplaints} className="btn btn-primary">Apply</button>
+            <button onClick={()=>{setFilter("all");setSearch("");setFrom("");setTo("");fetchComplaints();}} className="btn btn-outline">Reset</button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] overflow-x-auto">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-x-auto">
           <table className="min-w-[900px] w-full text-sm">
-            <thead className="bg-[var(--card)]">
+            <thead className="bg-[var(--muted)]">
               <tr className="text-left">
-                <th className="p-3 border-b border-[var(--border)]">ID</th>
-                <th className="p-3 border-b border-[var(--border)]">Created</th>
-                <th className="p-3 border-b border-[var(--border)]">User Clerk ID</th>
-                <th className="p-3 border-b border-[var(--border)]">Name</th>
-                <th className="p-3 border-b border-[var(--border)]">Email</th>
-                <th className="p-3 border-b border-[var(--border)]">Message</th>
-                <th className="p-3 border-b border-[var(--border)]">Status</th>
-                <th className="p-3 border-b border-[var(--border)]">Action</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">ID</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">Created</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">User Clerk ID</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">Name</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">Email</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">Message</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">Status</th>
+                <th scope="col" className="px-3 py-2.5 border-b border-[var(--border)] text-xs font-semibold uppercase tracking-[0.06em] text-[var(--muted-foreground)]">Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td className="p-3" colSpan={8}>Loading…</td></tr>
+                <tr><td className="px-3 py-6 text-center text-[var(--muted-foreground)]" colSpan={8}>Loading…</td></tr>
               ) : complaints.length ? (
                 complaints.map((c) => (
-                  <tr key={c.id} className="align-top">
-                    <td className="p-3 border-b border-[var(--border)]">{c.id}</td>
-                    <td className="p-3 border-b border-[var(--border)]">{new Date(c.created_at).toLocaleString()}</td>
-                    <td className="p-3 border-b border-[var(--border)] font-mono text-xs">
+                  <tr key={c.id} className="align-top hover:bg-[var(--accent)]/60 transition-colors duration-150">
+                    <td className="px-3 py-2.5 border-b border-[var(--border)]">{c.id}</td>
+                    <td className="px-3 py-2.5 border-b border-[var(--border)]">{new Date(c.created_at).toLocaleString()}</td>
+                    <td className="px-3 py-2.5 border-b border-[var(--border)] font-mono text-xs">
                       <div className="flex items-center gap-2">
                         <span className="truncate max-w-[180px]">{c.user_clerk_id || ""}</span>
                         {c.user_clerk_id && (
-                          <button onClick={()=>navigator.clipboard.writeText(c.user_clerk_id)} className="px-2 py-0.5 rounded border border-[var(--border)] text-[10px]">Copy</button>
+                          <button onClick={()=>navigator.clipboard.writeText(c.user_clerk_id)} className="shrink-0 rounded-md border border-[var(--input)] px-2 py-0.5 text-[11px] font-sans font-medium hover:bg-[var(--accent)] transition-colors duration-150">Copy</button>
                         )}
                       </div>
                     </td>
-                    <td className="p-3 border-b border-[var(--border)]">{c.name || ""}</td>
-                    <td className="p-3 border-b border-[var(--border)]">{c.email || ""}</td>
-                    <td className="p-3 border-b border-[var(--border)] whitespace-pre-wrap max-w-[320px]">
+                    <td className="px-3 py-2.5 border-b border-[var(--border)]">{c.name || ""}</td>
+                    <td className="px-3 py-2.5 border-b border-[var(--border)]">{c.email || ""}</td>
+                    <td className="px-3 py-2.5 border-b border-[var(--border)] whitespace-pre-wrap max-w-[320px]">
                       <button
-                        className="text-left w-full hover:underline"
+                        className="text-left w-full rounded-sm hover:text-[var(--primary)] hover:underline underline-offset-2"
                         title="Click to view full message"
                         onClick={() => { setModalMessage(c.message || ""); setModalOpen(true); }}
                       >
                         {(c.message || "").length > 120 ? `${(c.message || "").slice(0, 120)}…` : (c.message || "")}
                       </button>
                     </td>
-                    <td className="p-3 border-b border-[var(--border)] capitalize">{c.status || "open"}</td>
-                    <td className="p-3 border-b border-[var(--border)]">
+                    <td className="px-3 py-2.5 border-b border-[var(--border)]"><span className={`badge capitalize ${(c.status || "open") === "resolved" ? "badge-success" : "badge-warning"}`}>{c.status || "open"}</span></td>
+                    <td className="px-3 py-2.5 border-b border-[var(--border)]">
                       {String(c.status).toLowerCase() !== "resolved" && (
-                        <button onClick={() => markResolved(c.id)} className="px-3 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs">Mark Resolved</button>
+                        <button onClick={() => markResolved(c.id)} className="btn btn-sm btn-primary h-8 text-xs">Mark Resolved</button>
                       )}
                     </td>
                   </tr>
                 ))
               ) : (
-                <tr><td className="p-3" colSpan={8}>No complaints found.</td></tr>
+                <tr><td className="px-3 py-6 text-center text-[var(--muted-foreground)]" colSpan={8}>No complaints found.</td></tr>
               )}
             </tbody>
           </table>

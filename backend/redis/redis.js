@@ -1,6 +1,15 @@
 import { createClient } from "redis";
 
-const client = createClient({ url: process.env.REDIS_URL });;
+// Give up after a few attempts so an unreachable Redis can't block server startup
+// (the top-level await below would otherwise wait forever while node-redis retries).
+const client = createClient({
+    url: process.env.REDIS_URL,
+    socket: {
+        connectTimeout: 5000,
+        reconnectStrategy: (retries) =>
+            retries >= 3 ? new Error("Redis unreachable, giving up") : Math.min(500 * (retries + 1), 2000),
+    },
+});
 
 client.on("error", (err) => console.log("Redis error", err));
 

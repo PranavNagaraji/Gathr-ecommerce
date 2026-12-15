@@ -3,6 +3,7 @@ import { Clerk } from "@clerk/clerk-sdk-node";
 import dotenv from "dotenv";
 import fetch from "node-fetch";
 import { sendEmail } from "../utils/mailer.js";
+import { forgetBlockStatus } from "../utils/check.js";
 
 dotenv.config();
 const clerk = new Clerk({ secretKey: process.env.CLERK_SECRET_KEY });
@@ -162,6 +163,7 @@ export const blockUser = async (req, res) => {
     } catch (e) {
       return res.status(500).json({ message: "Failed to update Clerk metadata", error: e?.message });
     }
+    forgetBlockStatus(clerkId);
     return res.status(200).json({ ok: true });
   } catch (e) {
     return res.status(500).json({ message: "Internal server error", error: e?.message });

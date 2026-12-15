@@ -68,10 +68,13 @@ User message: "${message}"
    🔹 HELPERS
 ------------------------------------------------------------ */
 
+// These endpoints live on the Express backend, not this Next.js app
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_BASE_URL;
+
 // Fetch shop info + owner details
 async function fetchShopDetails(shopId) {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL}/api/customer/getShopOwnerInfo/${shopId}`
+    `${BACKEND_URL}/api/customer/getShopOwnerInfo/${shopId}`
   );
   if (!res.ok) throw new Error("Failed to fetch shop details");
   return res.json();
@@ -80,7 +83,7 @@ async function fetchShopDetails(shopId) {
 // Fetch items from database
 async function fetchShopProducts(shopId) {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL}/api/customer/getShopItem/${shopId}`
+    `${BACKEND_URL}/api/customer/getShopItem/${shopId}`
   );
   if (!res.ok) throw new Error("Failed to fetch shop products");
   const data = await res.json();
@@ -117,10 +120,14 @@ export async function POST(req) {
       if (shop.name) reply += `🏪 Our shop name is **${shop.name}**.\n`;
       if (shop.address)
         reply += `We are located at **${shop.address}**.\n`;
-      if (shop.Location)
+      const lat = shop.Location?.latitude ?? shop.Location?.lat;
+      const lng = shop.Location?.longitude ?? shop.Location?.long ?? shop.Location?.lng;
+      if (lat != null && lng != null)
         reply += `🗺️ Find us here: [Google Maps](https://www.google.com/maps?q=${encodeURIComponent(
-          shop.Location
+          `${lat},${lng}`
         )})\n`;
+      if (shop.mobile_no) reply += `📞 Call us on **${shop.mobile_no}**.\n`;
+      if (shop.contact) reply += `📇 Contact: **${shop.contact}**.\n`;
       if (owner?.name)
         reply += `👤 The shop is owned by **${owner.name}**.\n`;
       if (owner?.email)

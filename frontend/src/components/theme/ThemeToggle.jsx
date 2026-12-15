@@ -11,7 +11,7 @@ export default function ThemeToggle() {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
 
-  const label = `Toggle theme (current: ${effective})`;
+  const label = effective === "dark" ? "Switch to light theme" : "Switch to dark theme";
 
   return (
     <button
@@ -19,8 +19,9 @@ export default function ThemeToggle() {
       suppressHydrationWarning={true}
       onClick={cycle}
       aria-label={label}
+      aria-pressed={effective === "dark"}
       title={label}
-      className="inline-flex items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-sm h-9 w-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] hover:bg-[var(--muted)] transition-colors"
+      className="icon-btn border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
     >
       {effective === "dark" ? (
         <Sun className="h-4 w-4" aria-hidden="true" />

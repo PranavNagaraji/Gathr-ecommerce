@@ -170,20 +170,20 @@ const Signup = () => {
   const selectedRoleObj = roleOptions.find((r) => r.value === role) || roleOptions[0];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-gray-300 md:grid md:grid-cols-2 relative">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] md:grid md:grid-cols-2 relative">
       <div className="flex items-center justify-center px-6 sm:px-10 lg:px-16 py-10">
         <div className="w-full max-w-md">
           {/* Heading */}
           <div className="text-center mb-6">
-            <h2 className="text-3xl font-bold text-white tracking-tight">Create your account</h2>
-            <p className="text-gray-400 text-sm mt-1.5">
+            <h2 className="font-display text-[2rem] leading-tight font-semibold text-[var(--foreground)]">Create your account</h2>
+            <p className="text-[var(--muted-foreground)] text-sm mt-2">
               Select your role, then continue with email or social sign in
             </p>
           </div>
 
           {/* Role selection radio-cards */}
           <div className="mb-6" ref={roleCardContainerRef} tabIndex={-1}>
-            <label className="block text-sm font-semibold text-gray-200 mb-2.5">
+            <label className="block text-sm font-semibold text-[var(--foreground)] mb-2.5">
               I want to join Gathr as:
             </label>
             <div className="grid grid-cols-1 gap-2.5" role="radiogroup" aria-label="Select your role">
@@ -199,31 +199,31 @@ const Signup = () => {
                       setRole(r.value);
                       setError("");
                     }}
-                    className={`flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition duration-200 cursor-pointer ${
+                    className={`flex items-center gap-3.5 p-3.5 rounded-[var(--radius-lg)] border text-left transition-[background-color,border-color,box-shadow] duration-150 ease-standard cursor-pointer ${
                       isSelected
-                        ? "border-green-500 bg-green-950/30 text-white ring-1 ring-green-500 shadow-md shadow-green-950/20"
-                        : "border-gray-800 bg-gray-800/60 hover:bg-gray-800 hover:border-gray-700 text-gray-300"
+                        ? "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] ring-1 ring-inset ring-[var(--primary)]"
+                        : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)]/50 hover:border-[var(--input)] text-[var(--foreground)]"
                     }`}
                   >
                     <div
                       className={`p-2.5 rounded-lg shrink-0 ${
-                        isSelected ? "bg-green-600/20 text-green-400" : "bg-gray-700/50 text-gray-400"
+                        isSelected ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--muted)] text-[var(--muted-foreground)]"
                       }`}
                     >
                       {r.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-sm text-white">{r.title}</span>
+                        <span className="font-semibold text-sm text-[var(--foreground)]">{r.title}</span>
                         <div
                           className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                            isSelected ? "border-green-500 bg-green-500" : "border-gray-600"
+                            isSelected ? "border-[var(--primary)] bg-[var(--primary)]" : "border-[var(--input)]"
                           }`}
                         >
-                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-gray-950" />}
+                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-[var(--primary-foreground)]" />}
                         </div>
                       </div>
-                      <p className="text-xs text-gray-400 mt-0.5 truncate">{r.description}</p>
+                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">{r.description}</p>
                     </div>
                   </button>
                 );
@@ -238,7 +238,7 @@ const Signup = () => {
               disabled={!role}
               onClick={() => handleOAuth("oauth_google")}
               title={!role ? "Select a role first" : "Continue with Google"}
-              className="w-full flex items-center justify-center gap-2.5 border border-gray-700 bg-gray-800/40 rounded-xl py-2.5 hover:bg-gray-800 transition text-sm font-medium text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="btn btn-outline btn-block font-medium"
             >
               <img
                 src="https://www.svgrepo.com/show/475656/google-color.svg"
@@ -252,26 +252,26 @@ const Signup = () => {
               disabled={!role}
               onClick={() => handleOAuth("oauth_github")}
               title={!role ? "Select a role first" : "Continue with GitHub"}
-              className="w-full flex items-center justify-center gap-2.5 border border-gray-700 bg-gray-800/40 rounded-xl py-2.5 hover:bg-gray-800 transition text-sm font-medium text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="btn btn-outline btn-block font-medium"
             >
               <img
                 src="https://www.svgrepo.com/show/512317/github-142.svg"
                 alt="GitHub"
-                className="w-5 h-5 bg-white rounded-full"
+                className="w-5 h-5 dark:invert"
               />
               <span>Continue with GitHub</span>
             </button>
           </div>
 
           <div className="relative flex items-center mb-6">
-            <div className="flex-grow border-t border-gray-800"></div>
-            <span className="mx-3 text-xs uppercase tracking-wider text-gray-500 font-medium">or email</span>
-            <div className="flex-grow border-t border-gray-800"></div>
+            <div className="flex-grow border-t border-[var(--border)]"></div>
+            <span className="mx-3 text-xs uppercase tracking-[0.08em] text-[var(--muted-foreground)] font-semibold">or email</span>
+            <div className="flex-grow border-t border-[var(--border)]"></div>
           </div>
 
           {/* Error banner */}
           {error && (
-            <div className="mb-4 rounded-xl bg-red-950/60 border border-red-700/50 px-4 py-3 text-sm text-center text-red-400 font-medium">
+            <div role="alert" className="mb-4 rounded-[var(--radius-md)] bg-[var(--destructive-soft)] border border-[var(--destructive)]/30 px-4 py-3 text-sm text-center text-[var(--destructive-soft-foreground)] font-medium">
               {error}
             </div>
           )}
@@ -279,33 +279,37 @@ const Signup = () => {
           {!pendingVerification ? (
             <form onSubmit={handleFormSubmitClick} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">Email address</label>
+                <label htmlFor="signup-email" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Email address</label>
                 <input
+                  id="signup-email"
+                  autoComplete="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 bg-gray-800/90 border border-gray-700 rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition"
+                  className="input w-full"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">Password</label>
+                <label htmlFor="signup-password" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">Password</label>
                 <input
+                  id="signup-password"
+                  autoComplete="new-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 bg-gray-800/90 border border-gray-700 rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition"
+                  className="input w-full"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting || !role}
-                className="w-full bg-green-600 text-white py-2.5 px-4 rounded-xl hover:bg-green-500 active:bg-green-700 transition font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-950/30 cursor-pointer"
+                className="btn btn-lg btn-primary btn-block"
               >
                 {isSubmitting ? "Creating account…" : "Sign Up with Email"}
               </button>
@@ -313,8 +317,8 @@ const Signup = () => {
           ) : (
             <form onSubmit={handleVerify} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Verification code sent to <span className="text-white font-medium">{email}</span>
+                <label htmlFor="signup-code" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
+                  Verification code sent to <span className="font-semibold">{email}</span>
                 </label>
                 <input
                   type="text"
@@ -322,14 +326,16 @@ const Signup = () => {
                   onChange={(e) => setCode(e.target.value)}
                   required
                   placeholder="Enter 6-digit code"
-                  className="w-full px-3.5 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition tracking-widest text-center"
+                  id="signup-code"
+                  autoComplete="one-time-code"
+                  className="input w-full font-mono text-xl tabular-nums tracking-[0.3em] text-center"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-green-600 text-white py-2.5 px-4 rounded-xl hover:bg-green-500 transition font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="btn btn-lg btn-primary btn-block"
               >
                 {isSubmitting ? "Verifying…" : "Verify & Continue"}
               </button>
@@ -340,7 +346,7 @@ const Signup = () => {
                   setPendingVerification(false);
                   setError("");
                 }}
-                className="w-full text-xs text-gray-400 hover:text-gray-200 transition py-1 cursor-pointer"
+                className="w-full text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors duration-150 py-2 cursor-pointer"
               >
                 ← Back to registration
               </button>
@@ -348,58 +354,65 @@ const Signup = () => {
           )}
 
           {/* Footer */}
-          <p className="text-xs text-gray-400 text-center mt-6">
+          <p className="text-sm text-[var(--muted-foreground)] text-center mt-6">
             Already have an account?{" "}
-            <a href="/sign-in" className="text-green-400 hover:underline font-semibold">
+            <a href="/sign-in" className="link font-semibold">
               Sign In
             </a>
           </p>
         </div>
       </div>
 
-      <div className="relative hidden md:block">
+      <div className="relative hidden md:block overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/sign-up.jpg"
           alt="Sign up background"
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
         />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[var(--surface-inverse)]/80 via-[var(--surface-inverse)]/10 to-transparent" />
+        <div className="absolute bottom-8 left-8 flex items-center gap-3 text-[var(--surface-inverse-foreground)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
+          <span className="font-display text-3xl font-semibold lowercase tracking-tight">gathr</span>
+        </div>
       </div>
 
       {/* Role Confirmation Modal */}
       {showConfirmModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          className="modal-backdrop flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-modal-title"
           onClick={handleCancelModal}
         >
           <div
-            className="w-full max-w-md bg-gray-800 border border-gray-700 rounded-2xl p-6 shadow-2xl space-y-4 transform transition-all"
+            className="modal-panel w-full max-w-md p-6 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-green-950/60 border border-green-700/40 text-green-400 rounded-xl">
+              <div className="p-2.5 bg-[var(--secondary)] text-[var(--secondary-foreground)] rounded-[var(--radius-md)]">
                 {selectedRoleObj.icon}
               </div>
               <div>
-                <h3 id="confirm-modal-title" className="text-lg font-bold text-white">
+                <h3 id="confirm-modal-title" className="text-lg font-semibold text-[var(--foreground)]">
                   Confirm your role
                 </h3>
-                <p className="text-xs text-gray-400">Please confirm before proceeding</p>
+                <p className="text-xs text-[var(--muted-foreground)]">Please confirm before proceeding</p>
               </div>
             </div>
 
-            <div className="py-2 border-y border-gray-700/60 text-sm text-gray-300">
-              You selected <span className="font-semibold text-white">{selectedRoleObj.title}</span> ({selectedRoleObj.description}). Is this correct?
+            <div className="py-3 border-y border-[var(--border)] text-sm text-[var(--muted-foreground)]">
+              You selected <span className="font-semibold text-[var(--foreground)]">{selectedRoleObj.title}</span> ({selectedRoleObj.description}). Is this correct?
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-1">
               <button
                 type="button"
                 onClick={handleCancelModal}
-                className="px-4 py-2 text-sm font-medium text-gray-300 bg-gray-700/70 hover:bg-gray-700 border border-gray-600/50 rounded-xl transition cursor-pointer"
+                className="btn btn-outline"
               >
                 No, go back
               </button>
@@ -407,7 +420,7 @@ const Signup = () => {
                 type="button"
                 ref={confirmBtnRef}
                 onClick={handleConfirmSignUp}
-                className="px-4 py-2 text-sm font-semibold text-white bg-green-600 hover:bg-green-500 rounded-xl shadow-lg shadow-green-950/40 transition cursor-pointer"
+                className="btn btn-primary"
               >
                 Confirm
               </button>

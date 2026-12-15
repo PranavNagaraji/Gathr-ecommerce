@@ -67,9 +67,12 @@ export default function AuthCallbackPage() {
   }, [user, isLoaded, searchParams, apiUrl, getToken]);
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center gap-4">
+    <div className="min-h-screen bg-[var(--background)] flex flex-col items-center justify-center gap-4" role="status" aria-live="polite">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
       <svg
-        className="animate-spin h-10 w-10 text-green-500"
+        aria-hidden="true"
+        className="animate-spin h-8 w-8 text-[var(--primary)]"
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
         viewBox="0 0 24 24"
@@ -81,7 +84,7 @@ export default function AuthCallbackPage() {
           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
         />
       </svg>
-      <p className="text-gray-300 text-sm font-medium">{statusMsg}</p>
+      <p className="text-[var(--muted-foreground)] text-sm font-medium">{statusMsg}</p>
     </div>
   );
 }

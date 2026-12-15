@@ -33,20 +33,20 @@ export default function AdminLoginPage() {
 
   return (
     <main className="min-h-screen grid place-items-center bg-[var(--background)] text-[var(--foreground)] p-6">
-      <div className="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] p-6 shadow-sm">
-        <h1 className="text-2xl font-bold mb-1">Admin Login</h1>
+      <div className="card w-full max-w-sm p-6 shadow-md">
+        <h1 className="font-display text-2xl font-semibold tracking-tight mb-1">Admin Login</h1>
         <p className="text-sm text-[var(--muted-foreground)] mb-6">Use the provided admin credentials.</p>
         <form onSubmit={onSubmit} className="grid gap-4">
           <div className="grid gap-2">
-            <label className="text-sm">Email</label>
-            <input value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="admin@gmail.com" className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)]" />
+            <label htmlFor="admin-email" className="text-sm font-medium">Email</label>
+            <input id="admin-email" autoComplete="username" value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="Admin email" className="input w-full" />
           </div>
           <div className="grid gap-2">
-            <label className="text-sm">Password</label>
-            <input type="password" value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="admin@123" className="px-3 py-2 rounded-md border border-[var(--border)] bg-[var(--background)]" />
+            <label htmlFor="admin-password" className="text-sm font-medium">Password</label>
+            <input id="admin-password" autoComplete="current-password" type="password" value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="Password" className="input w-full" />
           </div>
-          {error && <div className="text-sm text-[var(--destructive)]">{error}</div>}
-          <button type="submit" className="mt-2 px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">Sign in</button>
+          {error && <div role="alert" className="rounded-[var(--radius-md)] bg-[var(--destructive-soft)] px-3 py-2 text-sm text-[var(--destructive-soft-foreground)]">{error}</div>}
+          <button type="submit" className="btn btn-lg btn-primary btn-block mt-2">Sign in</button>
         </form>
       </div>
     </main>

@@ -14,6 +14,7 @@ const isPublicRoute = createRouteMatcher([
   '/admin/(.*)',
   '/about',
   '/contact',
+  '/blocked',
 ]);
 
 const customerRoutes = createRouteMatcher(['/customer', '/customer/:path*']);
@@ -33,12 +34,23 @@ export default clerkMiddleware(async (auth, req) => {
   // If user is logged in
   if (userId) {
     let role = null;
+    let blocked = false;
     try {
       const client = await clerkClient();
       const user = await client.users.getUser(userId);
       role = user.publicMetadata?.role || user.unsafeMetadata?.intended_role || null;
+      blocked = !!user.publicMetadata?.blocked;
     } catch (err) {
       console.error("Middleware failed to fetch Clerk user metadata:", err);
+    }
+
+    // Users blocked by the admin only see the /blocked notice
+    if (blocked) {
+      if (pathname === '/blocked') return;
+      return NextResponse.redirect(new URL('/blocked', req.url));
+    }
+    if (pathname === '/blocked') {
+      return NextResponse.redirect(new URL('/', req.url));
     }
 
     // Redirect logged-in users away from sign-in/sign-up

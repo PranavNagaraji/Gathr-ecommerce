@@ -6,22 +6,24 @@ export default function PaymentCancelled() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md mx-auto">
-        <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-          <XCircle className="h-16 w-16 text-orange-500 mx-auto mb-4" />
+    <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4 py-10">
+      <div className="w-full max-w-md mx-auto">
+        <div className="card rounded-2xl shadow-md p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--warning-soft)]">
+            <XCircle className="h-8 w-8 text-[var(--warning-soft-foreground)]" aria-hidden="true" />
+          </div>
           
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          <h1 className="font-display text-[1.75rem] leading-tight font-semibold text-[var(--foreground)] mb-2">
             Payment Cancelled
           </h1>
           
-          <p className="text-gray-600 mb-6">
+          <p className="text-[var(--muted-foreground)] mb-6">
             Your payment was cancelled. No charges have been made to your account.
           </p>
 
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
-            <h3 className="font-semibold text-orange-900 mb-2">What happened?</h3>
-            <p className="text-orange-800 text-sm">
+          <div className="bg-[var(--warning-soft)] border border-[var(--warning)]/40 rounded-[var(--radius-md)] p-4 mb-6 text-left">
+            <h3 className="font-semibold text-[var(--warning-soft-foreground)] mb-1.5">What happened?</h3>
+            <p className="text-[var(--warning-soft-foreground)] text-sm">
               You either cancelled the payment process or there was an issue processing your payment. 
               Your order has been saved and you can try again anytime.
             </p>
@@ -30,24 +32,24 @@ export default function PaymentCancelled() {
           <div className="space-y-3">
             <button
               onClick={() => router.push("/customer/getShops")}
-              className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center justify-center gap-2"
+              className="btn btn-lg btn-primary btn-block"
             >
-              <ShoppingBag className="h-4 w-4" />
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
               Continue Shopping
             </button>
             
             <button
               onClick={() => window.history.back()}
-              className="w-full bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors font-medium flex items-center justify-center gap-2"
+              className="btn btn-lg btn-outline btn-block"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Go Back
             </button>
           </div>
 
-          <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-            <h4 className="font-medium text-blue-900 mb-2">Need Help?</h4>
-            <p className="text-blue-800 text-sm">
+          <div className="mt-6 p-4 rounded-[var(--radius-md)] bg-[var(--info-soft)] text-left">
+            <h4 className="font-semibold text-[var(--info-soft-foreground)] mb-1.5">Need Help?</h4>
+            <p className="text-[var(--info-soft-foreground)] text-sm">
               If you're experiencing issues with payments, please contact our support team.
             </p>
           </div>
