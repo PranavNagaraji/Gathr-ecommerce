@@ -119,12 +119,6 @@ export default function ShopAboutPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div>
-                    <div className="text-sm text-[var(--muted-foreground)]">Account No.</div>
-                    <div className="font-medium font-mono tabular-nums">{shop.account_no || "-"}</div>
-                  </div>
-                </div>
               </div>
 
               <div className="mt-2">

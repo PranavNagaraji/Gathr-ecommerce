@@ -535,8 +535,8 @@ function CustomerDashboardContent() {
                   </motion.div>
                 ))}
               </motion.div>
-            ) : (
-              <p className="text-[var(--muted-foreground)]">No recommendations yet.</p>
+            ) : recLoading ? null : (
+              <p className="text-[var(--muted-foreground)]">No recommendations yet. Order from a nearby shop and we&apos;ll suggest items you might like.</p>
             )}
           </div>
         </div>

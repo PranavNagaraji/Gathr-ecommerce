@@ -43,9 +43,9 @@ export default function Footer() {
 
         {/* Company Links */}
         <motion.div variants={fadeUp}>
-          <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--surface-inverse-foreground)] mb-4">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--surface-inverse-foreground)] mb-4">
             Company
-          </h3>
+          </h2>
           <ul className="space-y-2.5 text-sm">
             {[
               { href: "/about", label: "About" },
@@ -65,9 +65,9 @@ export default function Footer() {
 
         {/* Support Emails */}
         <motion.div variants={fadeUp}>
-          <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--surface-inverse-foreground)] mb-4">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--surface-inverse-foreground)] mb-4">
             Support
-          </h3>
+          </h2>
           <ul className="space-y-2.5 text-sm">
             {[
               "pranavnagaraji22@gmail.com",

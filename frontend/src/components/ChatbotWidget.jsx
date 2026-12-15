@@ -27,6 +27,56 @@ import {
  * Keep your CSS variables (e.g. --primary) or rely on Tailwind's dark: utilities.
  */
 
+// Minimal, safe renderer for the assistant's Markdown-ish replies:
+// **bold**, [label](https://…) links and "* " / "- " bullet lines. Builds React nodes (no raw HTML).
+const INLINE = /(\*\*[^*]+\*\*|\[[^\]]+\]\((https?:\/\/[^\s)]+)\))/g;
+function renderInline(line, keyBase) {
+  const out = [];
+  let last = 0;
+  let m;
+  INLINE.lastIndex = 0;
+  while ((m = INLINE.exec(line))) {
+    if (m.index > last) out.push(line.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith("**")) {
+      out.push(<strong key={`${keyBase}-b${m.index}`} className="font-semibold">{tok.slice(2, -2)}</strong>);
+    } else {
+      const label = tok.slice(1, tok.indexOf("]("));
+      out.push(
+        <a key={`${keyBase}-a${m.index}`} href={m[2]} target="_blank" rel="noopener noreferrer" className="link">
+          {label}
+        </a>
+      );
+    }
+    last = m.index + tok.length;
+  }
+  if (last < line.length) out.push(line.slice(last));
+  return out;
+}
+function renderRichText(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const blocks = [];
+  let bullets = [];
+  const flush = () => {
+    if (!bullets.length) return;
+    blocks.push(
+      <ul key={`ul-${blocks.length}`} className="list-disc pl-5 space-y-0.5">
+        {bullets.map((b, i) => <li key={i}>{renderInline(b, `li-${blocks.length}-${i}`)}</li>)}
+      </ul>
+    );
+    bullets = [];
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    const bullet = line.match(/^[*-]\s+(.*)$/);
+    if (bullet) { bullets.push(bullet[1]); return; }
+    flush();
+    if (line) blocks.push(<p key={`p-${i}`}>{renderInline(line, `p-${i}`)}</p>);
+  });
+  flush();
+  return blocks;
+}
+
 export default function ChatbotWidget({ items = [], shopId }) {
   const router = useRouter();
   const { getToken } = useAuth();
@@ -182,12 +232,14 @@ export default function ChatbotWidget({ items = [], shopId }) {
 
     // Attempt backend
     const data = await sendToBackend(q);
-    if (data && (data.text || (data.suggestions && data.suggestions.length))) {
+    // The assistant API answers in `reply` (older responses used `text`)
+    const replyText = data?.reply || data?.text;
+    if (data && (replyText || (data.suggestions && data.suggestions.length))) {
       setMessages((m) => [
         ...m,
         {
           role: "bot",
-          text: data.text || `I found ${data.suggestions?.length ?? 0} items.`,
+          text: replyText || `I found ${data.suggestions?.length ?? 0} items.`,
           suggestions: data.suggestions ?? [],
         },
       ]);
@@ -285,8 +337,8 @@ export default function ChatbotWidget({ items = [], shopId }) {
 
   // small UI components
   const BotBubble = ({ text }) => (
-    <div className="inline-block max-w-[85%] bg-[var(--muted)] text-[var(--foreground)] rounded-2xl rounded-bl-md px-4 py-2 text-sm break-words overflow-hidden">
-      {text}
+    <div className="inline-block max-w-full bg-[var(--muted)] text-[var(--foreground)] rounded-2xl rounded-bl-md px-4 py-2 text-sm break-words overflow-hidden space-y-1">
+      {renderRichText(text)}
     </div>
   );
   const UserBubble = ({ text }) => (
@@ -302,7 +354,7 @@ export default function ChatbotWidget({ items = [], shopId }) {
       className="card card-interactive w-full flex items-center gap-3 p-2 overflow-hidden text-[var(--foreground)]"
       aria-label={`Open ${s.name}`}
     >
-      <img src={s.image} alt={s.name} className="w-14 h-14 rounded-md object-cover flex-shrink-0" />
+      <img src={s.image || s.images?.[0]?.url || "/placeholder.png"} alt={s.name} className="w-14 h-14 rounded-md object-cover flex-shrink-0" />
       <div className="min-w-0 text-left overflow-hidden">
         <div className="text-sm font-medium truncate">{s.name}</div>
         {/* Description intentionally hidden per request */}
@@ -397,8 +449,7 @@ export default function ChatbotWidget({ items = [], shopId }) {
   </div>
 
   <div className="flex items-center gap-2">
-    <span className="badge badge-secondary">Smart</span>
-    <span className="badge badge-muted">Fast</span>
+    <span className="badge badge-secondary">AI</span>
   </div>
 </div>
 

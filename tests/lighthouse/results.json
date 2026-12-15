@@ -1,0 +1,187 @@
+{
+  "generated_at": "2026-12-15T21:14:23+00:00",
+  "base_url": "http://localhost:3000",
+  "lighthouse": "13.x",
+  "results": [
+    {
+      "page": "home",
+      "path": "/",
+      "form_factor": "mobile",
+      "scores": {
+        "performance": 75,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "3.0\u00a0s",
+        "LCP": "4.6\u00a0s",
+        "TBT": "190\u00a0ms",
+        "CLS": "0",
+        "SI": "3.1\u00a0s"
+      }
+    },
+    {
+      "page": "about",
+      "path": "/about",
+      "form_factor": "mobile",
+      "scores": {
+        "performance": 91,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "2.7\u00a0s",
+        "LCP": "2.7\u00a0s",
+        "TBT": "130\u00a0ms",
+        "CLS": "0",
+        "SI": "2.7\u00a0s"
+      }
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in",
+      "form_factor": "mobile",
+      "scores": {
+        "performance": 88,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "3.0\u00a0s",
+        "LCP": "3.0\u00a0s",
+        "TBT": "120\u00a0ms",
+        "CLS": "0",
+        "SI": "3.0\u00a0s"
+      }
+    },
+    {
+      "page": "sign-up",
+      "path": "/sign-up",
+      "form_factor": "mobile",
+      "scores": {
+        "performance": 87,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "3.0\u00a0s",
+        "LCP": "3.0\u00a0s",
+        "TBT": "130\u00a0ms",
+        "CLS": "0.019",
+        "SI": "3.0\u00a0s"
+      }
+    },
+    {
+      "page": "admin-login",
+      "path": "/admin/login",
+      "form_factor": "mobile",
+      "scores": {
+        "performance": 84,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 63
+      },
+      "metrics": {
+        "FCP": "3.0\u00a0s",
+        "LCP": "3.0\u00a0s",
+        "TBT": "250\u00a0ms",
+        "CLS": "0",
+        "SI": "3.0\u00a0s"
+      }
+    },
+    {
+      "page": "home",
+      "path": "/",
+      "form_factor": "desktop",
+      "scores": {
+        "performance": 98,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "0.8\u00a0s",
+        "LCP": "1.0\u00a0s",
+        "TBT": "0\u00a0ms",
+        "CLS": "0",
+        "SI": "0.9\u00a0s"
+      }
+    },
+    {
+      "page": "about",
+      "path": "/about",
+      "form_factor": "desktop",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "0.6\u00a0s",
+        "LCP": "0.6\u00a0s",
+        "TBT": "0\u00a0ms",
+        "CLS": "0.002",
+        "SI": "0.7\u00a0s"
+      }
+    },
+    {
+      "page": "sign-in",
+      "path": "/sign-in",
+      "form_factor": "desktop",
+      "scores": {
+        "performance": 97,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "0.8\u00a0s",
+        "LCP": "1.2\u00a0s",
+        "TBT": "0\u00a0ms",
+        "CLS": "0",
+        "SI": "1.0\u00a0s"
+      }
+    },
+    {
+      "page": "sign-up",
+      "path": "/sign-up",
+      "form_factor": "desktop",
+      "scores": {
+        "performance": 97,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 100
+      },
+      "metrics": {
+        "FCP": "0.8\u00a0s",
+        "LCP": "1.1\u00a0s",
+        "TBT": "0\u00a0ms",
+        "CLS": "0",
+        "SI": "1.1\u00a0s"
+      }
+    },
+    {
+      "page": "admin-login",
+      "path": "/admin/login",
+      "form_factor": "desktop",
+      "scores": {
+        "performance": 99,
+        "accessibility": 100,
+        "best-practices": 77,
+        "seo": 63
+      },
+      "metrics": {
+        "FCP": "0.8\u00a0s",
+        "LCP": "0.8\u00a0s",
+        "TBT": "0\u00a0ms",
+        "CLS": "0",
+        "SI": "0.9\u00a0s"
+      }
+    }
+  ]
+}

@@ -47,6 +47,13 @@ export const getShopOwnerInfo = async (req, res) => {
   }
 }
 
+// Customer-facing shop data must not include the merchant's payout details
+const toPublicShop = (shop) => {
+  if (!shop) return shop;
+  const { account_no, upi_id, ...rest } = shop;
+  return rest;
+};
+
 export const getLocalShops = async (req, res) => {
   const { lat, long } = req.body;
   const distanceKm = 11;
@@ -94,9 +101,9 @@ export const getLocalShops = async (req, res) => {
       } catch { }
     }
     const filtered = (shops || []).filter(s => !bannedClerks.has(ownerIdToClerk.get(s.owner_id)));
-    return res.status(200).json({ shops: filtered });
+    return res.status(200).json({ shops: filtered.map(toPublicShop) });
   } catch {
-    return res.status(200).json({ shops: shops || [] });
+    return res.status(200).json({ shops: (shops || []).map(toPublicShop) });
   }
 }
 
@@ -406,7 +413,7 @@ export const getShopById = async (req, res) => {
     if (error || !shop) {
       return res.status(404).json({ message: 'Shop not found', error });
     }
-    return res.status(200).json({ shop });
+    return res.status(200).json({ shop: toPublicShop(shop) });
   } catch (e) {
     return res.status(500).json({ message: 'Internal server error' });
   }

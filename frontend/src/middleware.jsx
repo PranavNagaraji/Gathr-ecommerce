@@ -15,6 +15,7 @@ const isPublicRoute = createRouteMatcher([
   '/about',
   '/contact',
   '/blocked',
+  '/robots.txt', // .txt isn't in the matcher's static-file list, so it must be public or it redirects to /sign-in
 ]);
 
 const customerRoutes = createRouteMatcher(['/customer', '/customer/:path*']);

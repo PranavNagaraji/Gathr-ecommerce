@@ -18,14 +18,15 @@ async function classifyQuery(message) {
   }
 
   if (
-    /(price|cost|buy|product|item|available|availability|stock|recommend|suggest|category|offer|discount|cheap|expensive)/.test(
+    /(price|cost|buy|product|item|available|availability|stock|recommend|suggest|category|offer|discount|deal|cheap|expensive|popular|under|below|less than|budget|\bhave\b|\bany\b|anything|show|₹|\brs\.?\b|\d)/.test(
       msg
     )
   ) {
     return "product";
   }
 
-  if (/(hi|hello|hey|thank|thanks|good|morning|evening|help|how are you)/.test(msg)) {
+  // Word boundaries: plain substrings matched "hi" inside "anything" and sent product questions here
+  if (/\b(hi|hello|hey|thank|thanks|good morning|good evening|morning|evening|help|how are you)\b/.test(msg)) {
     return "general";
   }
 
@@ -51,7 +52,7 @@ User message: "${message}"
     );
 
     const data = await res.json();
-    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "{}";
+    const raw = (geminiText(data) || "{}").replace(/^```(?:json)?\s*|\s*```$/g, "");
     const parsed = JSON.parse(raw);
 
     if (["shop_info", "product", "general"].includes(parsed.intent)) {
@@ -61,7 +62,14 @@ User message: "${message}"
     console.warn("⚠️ Gemini intent parse failed:", e.message);
   }
 
-  return "general";
+  // Unclear questions in a shop chat are usually about its products
+  return "product";
+}
+
+// Gemini may split an answer into several parts; join them (skipping any "thought" parts)
+function geminiText(data) {
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  return parts.filter((p) => !p?.thought && typeof p?.text === "string").map((p) => p.text).join("").trim();
 }
 
 /* ------------------------------------------------------------
@@ -95,7 +103,12 @@ async function fetchShopProducts(shopId) {
 ------------------------------------------------------------ */
 export async function POST(req) {
   try {
-    const { shopId, message } = await req.json();
+    const { shopId, message, history } = await req.json();
+    // Last few turns so follow-ups like "and the cheapest one?" make sense
+    const convo = (Array.isArray(history) ? history : [])
+      .slice(-6)
+      .map((m) => `${m?.role === "user" ? "Customer" : "Assistant"}: ${String(m?.text || "").slice(0, 300)}`)
+      .join("\n");
 
     if (!shopId || !message) {
       return NextResponse.json(
@@ -167,8 +180,9 @@ Use ONLY the following available products to answer the customer's question or r
 If the customer asks for a specific product and it's not in the list, politely say it's not available.
 
 Products: ${productList}
-
+${convo ? `\nConversation so far:\n${convo}\n` : ""}
 Customer: "${message}"
+Keep the answer short (a few lines). Use **bold** for product names.
 `;
 
       const geminiRes = await fetch(
@@ -184,22 +198,36 @@ Customer: "${message}"
 
       const data = await geminiRes.json();
       const aiText =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+        geminiText(data) ||
         "I'm sorry, I couldn't find that info.";
+
+      // Show cards only for products the answer actually mentions
+      const lower = aiText.toLowerCase();
+      const mentioned = products.filter((p) => p?.name && lower.includes(String(p.name).toLowerCase())).slice(0, 4);
 
       return NextResponse.json({
         reply: aiText,
-        suggestions: products.slice(0, 3), // top 3 products to show as cards
+        suggestions: mentioned.length ? mentioned : null,
       });
     }
 
     /* --------------------------------------------------------
        💬 GENERAL INTENT
     -------------------------------------------------------- */
+    let shopName = "";
+    let productNames = "";
+    try {
+      const [info, products] = await Promise.all([
+        fetchShopDetails(shopId).catch(() => null),
+        fetchShopProducts(shopId).catch(() => []),
+      ]);
+      shopName = info?.shop?.name || "";
+      productNames = (products || []).slice(0, 15).map((p) => p.name).join(", ");
+    } catch {}
     const genPrompt = `
-You are a friendly chatbot for a local store.
-Respond briefly and politely.
-User: "${message}"
+You are a friendly assistant for ${shopName ? `"${shopName}", ` : ""}a local shop in India on the Gathr app. Prices are in ₹.
+Respond briefly and politely. Never invent products${productNames ? `; the shop sells: ${productNames}` : ""}.
+${convo ? `Conversation so far:\n${convo}\n` : ""}User: "${message}"
 `;
 
     const genRes = await fetch(
@@ -215,7 +243,7 @@ User: "${message}"
 
     const genData = await genRes.json();
     const generalText =
-      genData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+      geminiText(genData) ||
       "Hi there! How can I help you today?";
 
     return NextResponse.json({ reply: generalText, suggestions: null });

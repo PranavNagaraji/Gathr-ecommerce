@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import Image from 'next/image';
 import { EASE } from '@/components/motion/tokens';
 
 /* ---------------------- Framer variants (calm, once) ---------------------- */
@@ -51,20 +52,18 @@ export default function LandingPage() {
             </motion.div>
 
             <div className="flex justify-center md:justify-end">
-              <motion.div
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={imageReveal}
-                className={`relative w-full max-w-md md:max-w-lg lg:max-w-xl ${imageFrame}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              {/* Above the fold: no fade-in, so the hero photo isn't a late LCP */}
+              <div className={`relative w-full max-w-md md:max-w-lg lg:max-w-xl ${imageFrame}`}>
+                <Image
                   src="/hero_image.jpeg"
                   alt="local community market"
+                  width={736}
+                  height={736}
+                  priority
+                  sizes="(min-width: 1024px) 36rem, (min-width: 768px) 32rem, 100vw"
                   className="w-full h-[50vh] sm:h-[65vh] md:h-[75vh] object-cover object-center"
                 />
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
@@ -79,10 +78,12 @@ export default function LandingPage() {
               variants={imageReveal}
               className={`${imageFrame} order-1 md:order-none`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/customer.jpeg"
                 alt="happy customers"
+                width={736}
+                height={1104}
+                sizes="(min-width: 768px) 50vw, 100vw"
                 className="w-full h-[300px] sm:h-[400px] object-cover"
               />
             </motion.div>
@@ -145,10 +146,12 @@ export default function LandingPage() {
               variants={imageReveal}
               className="rounded-2xl overflow-hidden shadow-xl ring-1 ring-white/10"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/item_image.jpeg"
                 alt="local shop items"
+                width={736}
+                height={736}
+                sizes="(min-width: 768px) 50vw, 100vw"
                 className="w-full h-[300px] sm:h-[400px] object-cover"
               />
             </motion.div>
@@ -165,10 +168,12 @@ export default function LandingPage() {
               variants={imageReveal}
               className={`${imageFrame} order-1 md:order-none`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/delivery_guy.jpeg"
                 alt="delivery partner"
+                width={736}
+                height={736}
+                sizes="(min-width: 768px) 50vw, 100vw"
                 className="w-full h-[300px] sm:h-[400px] object-cover"
               />
             </motion.div>
