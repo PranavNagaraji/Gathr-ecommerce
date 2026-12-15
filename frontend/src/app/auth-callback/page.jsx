@@ -4,6 +4,7 @@ import { useUser, useAuth } from "@clerk/nextjs";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import BrandMark from "@/components/ui/BrandMark";
 
 export default function AuthCallbackPage() {
   const { getToken } = useAuth();
@@ -68,8 +69,7 @@ export default function AuthCallbackPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] flex flex-col items-center justify-center gap-4" role="status" aria-live="polite">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
+      <BrandMark className="h-10 w-10" />
       <svg
         aria-hidden="true"
         className="animate-spin h-8 w-8 text-[var(--primary)]"

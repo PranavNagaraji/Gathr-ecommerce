@@ -12,6 +12,7 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import "@/lib/i18n";
+import BrandMark from "@/components/ui/BrandMark";
 
 
 // --- Link configurations for different user roles ---
@@ -330,8 +331,7 @@ export default function Navbar() {
             aria-label={t("aria.gathrHome")}
             className="group relative inline-flex items-center gap-2 rounded-md text-[var(--foreground)]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+            <BrandMark className="h-7 w-7" />
             <span className="relative font-display text-[1.4rem] font-semibold lowercase leading-none tracking-tight">
               gathr
               <span

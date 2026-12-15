@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import { motion } from "framer-motion";
 import { EASE } from "@/components/motion/tokens";
+import BrandMark from "@/components/ui/BrandMark";
 
 const linkClass =
   "group relative inline-flex items-center gap-2 rounded-sm text-[var(--surface-inverse-muted)] transition-colors duration-150 ease-standard hover:text-[var(--surface-inverse-foreground)] focus-visible:text-[var(--surface-inverse-foreground)] focus-visible:outline-[var(--surface-inverse-foreground)]";
@@ -32,12 +33,7 @@ export default function Footer() {
         {/* Logo + About */}
         <motion.div className="md:col-span-2 space-y-4" variants={fadeUp}>
           <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo.png"
-              alt="Gathr"
-              className="h-8 w-8 object-contain"
-            />
+            <BrandMark className="h-8 w-8" inverse />
             <span className="font-display text-2xl font-semibold lowercase tracking-tight">gathr</span>
           </div>
           <p className="text-sm text-[var(--surface-inverse-muted)] leading-6 max-w-md">

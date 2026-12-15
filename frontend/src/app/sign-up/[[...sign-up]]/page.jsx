@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import { useSignUp } from "@clerk/nextjs";
+import BrandMark from "@/components/ui/BrandMark";
 
 const roleOptions = [
   {
@@ -373,8 +374,8 @@ const Signup = () => {
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[var(--surface-inverse)]/80 via-[var(--surface-inverse)]/10 to-transparent" />
         <div className="absolute bottom-8 left-8 flex items-center gap-3 text-[var(--surface-inverse-foreground)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
+          {/* Sits on the dark image overlay in both themes, so use the inverse colours */}
+          <BrandMark className="h-9 w-9" inverse />
           <span className="font-display text-3xl font-semibold lowercase tracking-tight">gathr</span>
         </div>
       </div>
