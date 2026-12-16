@@ -1,10 +1,8 @@
-<div align="center">
+# <img src="https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/shopping-cart.svg" width="32" height="32" valign="middle" /> Gathr E-Commerce Platform
 
-<img src="frontend/src/app/icon.png" width="84" height="84" alt="Gathr logo" />
+> **A hyper-local marketplace platform** connecting customers with merchants and shopkeepers in their immediate vicinity.
 
 # Gathr
-
-**A hyperlocal marketplace that connects neighbourhood shops, their customers and delivery riders.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
@@ -13,7 +11,9 @@
 [![Redis](https://img.shields.io/badge/Redis-JSON%20%26%20Search-FF4438?style=flat-square&logo=redis&logoColor=white)](https://redis.io)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Clerk](https://img.shields.io/badge/Auth-Clerk-6C47FF?style=flat-square&logo=clerk&logoColor=white)](https://clerk.com)
-[![Gemini](https://img.shields.io/badge/AI-Gemini%202.5%20Flash-1F6F87?style=flat-square&logo=googlegemini&logoColor=white)](https://aistudio.google.com)
+[![Google Gemini](https://img.shields.io/badge/AI-Google_Gemini-8E75B2?style=flat-square&logo=google)](https://aistudio.google.com)
+[![Socket.io](https://img.shields.io/badge/Real--Time-Socket.io-010101?style=flat-square&logo=socket.io)](https://socket.io)
+[![OpenStreetMap](https://img.shields.io/badge/Maps-Leaflet%20%26%20OSM-7EBC6F?style=flat-square&logo=openstreetmap)](https://openstreetmap.org)
 
 [![Tests](https://img.shields.io/badge/tests-51%20passing-2E7D32?style=flat-square&logo=pytest&logoColor=white)](docs/TESTING.md)
 [![Playwright](https://img.shields.io/badge/E2E-Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)](docs/TESTING.md#3-browser-end-to-end-tests--testse2etest_public_pagespy-18-tests)
