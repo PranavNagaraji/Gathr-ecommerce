@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/shopping-cart.svg" width="32" height="32" valign="middle" /> Gathr E-Commerce Platform
+# <img src="frontend/src/app/icon.png" width="32" height="32" valign="middle" alt="Gathr logo" /> Gathr E-Commerce Platform
 
 > **A hyper-local marketplace platform** connecting customers with merchants and shopkeepers in their immediate vicinity.
 
