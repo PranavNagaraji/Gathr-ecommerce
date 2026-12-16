@@ -8,7 +8,9 @@ import 'leaflet/dist/leaflet.css';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-import { Trash2 } from "lucide-react";
+import { Trash2, AlertTriangle, X, Phone, LocateFixed, Plus, CreditCard, Banknote } from "lucide-react";
+import useModalA11y from "@/components/ui/useModalA11y";
+import { RAZORPAY_THEME_COLOR } from "@/components/theme/tokens";
 import { useRouter } from "next/navigation";
 import { showToast } from "@/components/ui/Notification";
 import AnimatedButton from "@/components/ui/AnimatedButton";
@@ -28,7 +30,7 @@ const CartItemsSummary = ({ cartItems, totalPrice, inactiveCartItems = [] }) => 
   );
 
   return (
-    <div className="bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] rounded-2xl p-6">
+    <div className="card p-6">
       <h3 className="text-lg font-semibold mb-4 border-b border-[var(--border)] pb-2 flex items-center gap-2">
         🛒 Cart Items
       </h3>
@@ -43,32 +45,32 @@ const CartItemsSummary = ({ cartItems, totalPrice, inactiveCartItems = [] }) => 
           return (
             <div
               key={idx}
-              className={`my-1 flex items-center justify-between text-sm gap-4 rounded-2xl py-3 transition-colors ${isUnavailable
-                  ? "border border-[var(--destructive)]/40 bg-[var(--destructive)]/10 px-4 shadow-sm"
+              className={`my-1 flex items-center justify-between text-sm gap-4 rounded-[var(--radius-md)] py-3 transition-colors ${isUnavailable
+                  ? "border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] px-4"
                   : ""
                 }`}
             >
               <div className="min-w-0 flex-1">
                 <p className="font-medium truncate text-[var(--foreground)]">{item.Items?.name}</p>
-                <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+                <p className="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">
                   ₹{price.toLocaleString('en-IN')} × {qty}
                 </p>
                 {isUnavailable && (
-                  <p className="text-xs font-semibold text-[var(--destructive)] mt-1">
+                  <p className="text-xs font-semibold text-[var(--destructive-soft-foreground)] mt-1">
                     Currently unavailable
                   </p>
                 )}
               </div>
-              <span className="font-semibold flex-shrink-0 text-[var(--foreground)]">
+              <span className="font-semibold flex-shrink-0 text-[var(--foreground)] tabular-nums">
                 ₹{lineTotal.toLocaleString('en-IN')}
               </span>
             </div>
           );
         })}
       </div>
-      <div className="mt-4 pt-3 border-t border-[var(--border)] flex justify-between items-center font-bold">
+      <div className="mt-4 pt-3 border-t border-[var(--border)] flex justify-between items-center font-semibold">
         <span className="text-sm">Items Total</span>
-        <span className="text-base text-[var(--primary)]">₹{totalPrice.toLocaleString('en-IN')}</span>
+        <span className="text-base text-[var(--foreground)] tabular-nums">₹{totalPrice.toLocaleString('en-IN')}</span>
       </div>
     </div>
   );
@@ -90,6 +92,7 @@ const Checkout = () => {
   const [checkingShopAvailability, setCheckingShopAvailability] = useState(false);
 
   const [addressToggle, setAddressToggle] = useState(false);
+  const addressModalRef = useModalA11y(addressToggle, () => setAddressToggle(false));
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [addAddress, setAddAddress] = useState({
@@ -559,7 +562,7 @@ const Checkout = () => {
             email: user.primaryEmailAddress?.emailAddress || "",
           },
           theme: {
-            color: "#3B82F6",
+            color: RAZORPAY_THEME_COLOR,
           },
         };
         const rzp = new window.Razorpay(options);
@@ -579,8 +582,8 @@ const Checkout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 py-12">
-      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Checkout</h1>
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 py-12 max-w-7xl mx-auto">
+      <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Checkout</h1>
       {shopDetails ? (
         <p className="text-sm text-[var(--muted-foreground)] mt-2 mb-6 flex items-center gap-1.5 flex-wrap">
           <span>Ordering from</span>
@@ -592,9 +595,9 @@ const Checkout = () => {
         <div className="h-6" />
       )}
       {checkoutGuardError && (
-        <div className="mb-6 rounded-2xl border border-[var(--destructive)]/70 bg-[var(--destructive)]/10 px-5 py-4 text-sm font-semibold text-[var(--destructive)] shadow-sm ring-1 ring-[var(--destructive)]/10">
+        <div role="alert" className="mb-6 rounded-xl border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] px-5 py-4 text-sm font-medium text-[var(--destructive-soft-foreground)]">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--destructive)]/30 bg-[var(--destructive)]/15 text-[var(--destructive)]">!</span>
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{checkoutGuardError}</span>
           </div>
         </div>
@@ -612,7 +615,7 @@ const Checkout = () => {
             />
           </div>
 
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] rounded-2xl p-6">
+          <div className="card p-6">
             <h2 className="text-xl font-semibold mb-4">Select a Shipping Address</h2>
 
             <div className="grid md:grid-cols-2 gap-4" role="list" aria-label="Saved addresses">
@@ -623,19 +626,11 @@ const Checkout = () => {
                   <label
                     key={idx}
                     role="listitem"
-                    style={
-                      isSelected
-                        ? {
-                          backgroundColor: isTooFar
-                            ? "color-mix(in oklab, var(--destructive), var(--background) 70%)"
-                            : "color-mix(in oklab, var(--primary), var(--background) 70%)",
-                          borderColor: isTooFar ? "var(--destructive)" : "var(--primary)"
-                        }
-                        : {}
-                    }
-                    className={`border rounded-xl p-4 cursor-pointer transition-all ${isSelected
-                        ? "text-[var(--foreground)] shadow-md font-medium"
-                        : "border-[var(--border)] hover:border-[var(--ring)]/60 bg-[var(--card)] text-[var(--muted-foreground)]"
+                    className={`border rounded-xl p-4 cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${isSelected
+                        ? isTooFar
+                          ? "border-[var(--destructive)] bg-[var(--destructive-soft)] text-[var(--foreground)] ring-1 ring-inset ring-[var(--destructive)] font-medium"
+                          : "border-[var(--primary)] bg-[var(--secondary)] text-[var(--foreground)] ring-1 ring-inset ring-[var(--primary)] font-medium"
+                        : "border-[var(--border)] hover:border-[var(--input)] hover:bg-[var(--accent)] bg-[var(--card)] text-[var(--muted-foreground)]"
                       }`}
                   >
                     <div className="flex items-start gap-3 mb-3">
@@ -652,8 +647,8 @@ const Checkout = () => {
                           <div>
                             <p className="font-semibold text-base">{address.title}</p>
                             {isTooFar && (
-                              <span className="text-xs text-red-600 dark:text-red-200 font-semibold block mt-0.5 animate-pulse">
-                                ⚠️ Outside Delivery Range ({priceBreakdown.distanceKm.toFixed(1)} km)
+                              <span className="badge badge-destructive mt-1">
+                                <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Outside Delivery Range ({priceBreakdown.distanceKm.toFixed(1)} km)
                               </span>
                             )}
                           </div>
@@ -662,7 +657,7 @@ const Checkout = () => {
                               e.preventDefault();
                               handleDeleteAddress(address.id);
                             }}
-                            className="text-[var(--destructive)] hover:opacity-70 transition"
+                            className="grid h-9 w-9 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] hover:text-[var(--destructive-soft-foreground)] hover:bg-[var(--destructive-soft)] transition-colors duration-150"
                             aria-label="Delete address"
                           >
                             <Trash2 size={18} />
@@ -673,7 +668,7 @@ const Checkout = () => {
                           <p className={`text-xs mb-1 ${isSelected ? "text-[var(--foreground)]/75" : "text-[var(--muted-foreground)]"}`}>{address.description}</p>
                         )}
                         {address.mobile_no && (
-                          <p className="text-sm flex items-center gap-1 mt-1.5">📞 {address.mobile_no}</p>
+                          <p className="text-sm flex items-center gap-1.5 mt-1.5 tabular-nums"><Phone className="h-3.5 w-3.5 text-[var(--muted-foreground)]" aria-hidden="true" /> {address.mobile_no}</p>
                         )}
                       </div>
                     </div>
@@ -694,56 +689,60 @@ const Checkout = () => {
               })}
               <button
                 onClick={() => setAddressToggle(!addressToggle)}
-                className="min-h-[200px] border-2 border-dashed border-[var(--border)] rounded-xl flex flex-col items-center justify-center hover:bg-[var(--muted)]/40 hover:border-[var(--primary)]/50 transition-all group"
+                className="min-h-[200px] border-2 border-dashed border-[var(--input)] rounded-xl flex flex-col items-center justify-center hover:bg-[var(--accent)] hover:border-[var(--primary)] transition-colors duration-150 group"
                 aria-label="Add new address"
               >
-                <div className="text-5xl text-[var(--muted-foreground)] group-hover:text-[var(--primary)] transition-colors mb-2">+</div>
+                <div className="mb-2 grid h-12 w-12 place-items-center rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] group-hover:bg-[var(--primary)] group-hover:text-[var(--primary-foreground)] transition-colors duration-150"><Plus className="h-6 w-6" aria-hidden="true" /></div>
                 <span className="text-sm text-[var(--muted-foreground)] group-hover:text-[var(--foreground)] transition-colors">Add Address</span>
               </button>
 
               {addressToggle && (
-                <div className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center">
-                  <div className="bg-[var(--popover)] text-[var(--popover-foreground)] border border-[var(--border)] rounded-2xl p-6 w-full max-w-2xl relative space-y-4 h-3/4 overflow-y-auto ">
+                <div className="modal-backdrop flex items-center justify-center p-4">
+                  <div ref={addressModalRef} role="dialog" aria-modal="true" aria-labelledby="checkout-address-title" tabIndex={-1} className="modal-panel p-6 w-full max-w-2xl relative space-y-4 max-h-[85vh] overflow-y-auto">
                     {/* Close button */}
                     <button
                       onClick={() => setAddressToggle(false)}
-                      className="absolute top-3 right-3 text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl font-bold"
+                      className="icon-btn absolute top-3 right-3"
                       aria-label="Close"
                     >
-                      ✕
+                      <X className="h-5 w-5" aria-hidden="true" />
                     </button>
 
+                    <h2 id="checkout-address-title" className="font-display text-xl font-semibold">Add a new address</h2>
                     <p className="text-sm text-[var(--muted-foreground)] mb-2">Create a new address</p>
 
                     <div className="flex flex-col space-y-3">
                       {/* Title */}
-                      <label className="text-[var(--card-foreground)]">Title</label>
+                      <label htmlFor="checkout-addr-title" className="text-sm font-medium text-[var(--card-foreground)]">Title</label>
                       <input
+                        id="checkout-addr-title"
                         type="text"
                         placeholder="Title (e.g., Home, Office)"
                         value={addAddress.title || ""}
                         onChange={(e) =>
                           setAddAddress((prev) => ({ ...prev, title: e.target.value }))
                         }
-                        className="border border-[var(--border)] p-2 rounded-md w-full bg-[var(--card)] text-[var(--card-foreground)]"
+                        className="input w-full"
                       />
 
 
 
                       {/* Address search — Nominatim powered */}
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[var(--card-foreground)] font-medium">Address</label>
+                        <label htmlFor="checkout-addr-search" className="text-sm font-medium text-[var(--card-foreground)]">Address</label>
                         <button
                           type="button"
                           onClick={handleFetchCurrentLocation}
                           disabled={fetchingLocation}
-                          className="text-xs text-[var(--primary)] hover:underline flex items-center gap-1 font-semibold disabled:opacity-50"
+                          className="text-xs text-[var(--primary)] hover:text-[var(--primary-hover)] hover:underline underline-offset-2 flex items-center gap-1 font-semibold disabled:opacity-50"
                         >
-                          {fetchingLocation ? "⏳ Locating..." : "📍 Use Current Location"}
+                          {fetchingLocation ? <span className="spinner" aria-hidden="true" /> : <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {fetchingLocation ? "Locating..." : "Use Current Location"}
                         </button>
                       </div>
                       <div className="relative">
                         <input
+                          id="checkout-addr-search"
                           type="text"
                           placeholder="Search Address"
                           value={addrSearchQuery || addAddress.address || ""}
@@ -751,16 +750,16 @@ const Checkout = () => {
                           onBlur={() => setTimeout(() => setShowAddrDropdown(false), 160)}
                           onFocus={() => addrSearchResults.length > 0 && setShowAddrDropdown(true)}
                           autoComplete="off"
-                          className="border border-[var(--border)] p-2 rounded-md w-full bg-[var(--card)] text-[var(--card-foreground)]"
+                          className="input w-full"
                         />
                         {showAddrDropdown && addrSearchResults.length > 0 && (
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[99999] bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl overflow-hidden">
+                          <div className="menu absolute left-0 right-0 top-full mt-1 z-(--z-popover) overflow-hidden">
                             {addrSearchResults.map((r, idx) => (
                               <button
                                 key={r.place_id}
                                 type="button"
                                 onMouseDown={() => handleAddrSearchSelect(r)}
-                                className={`w-full text-left px-3 py-2.5 text-sm hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors ${
+                                className={`menu-item ${
                                   idx < addrSearchResults.length - 1 ? 'border-b border-[var(--border)]' : ''
                                 }`}
                               >
@@ -803,16 +802,18 @@ const Checkout = () => {
             </div>
           </div>
 
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] rounded-2xl p-6">
+          <div className="card p-6">
             <h2 className="text-xl font-semibold mb-4">Payment Method</h2>
-            <div className="flex flex-col space-y-3">
-              <label className="flex items-center gap-3">
+            <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Payment method">
+              <label className={`flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition-colors duration-150 ${paymentMethod === "cod" ? "border-[var(--primary)] bg-[var(--secondary)] ring-1 ring-inset ring-[var(--primary)]" : "border-[var(--border)] hover:bg-[var(--accent)]"}`}>
                 <input type="radio" name="payment" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} className="accent-[var(--primary)]" />
-                <span>Cash on Delivery</span>
+                <Banknote className="h-5 w-5 text-[var(--muted-foreground)]" aria-hidden="true" />
+                <span className="font-medium">Cash on Delivery</span>
               </label>
-              <label className="flex items-center gap-3">
+              <label className={`flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition-colors duration-150 ${paymentMethod === "online" ? "border-[var(--primary)] bg-[var(--secondary)] ring-1 ring-inset ring-[var(--primary)]" : "border-[var(--border)] hover:bg-[var(--accent)]"}`}>
                 <input type="radio" name="payment" value="online" checked={paymentMethod === "online"} onChange={() => setPaymentMethod("online")} className="accent-[var(--primary)]" />
-                <span>Online Payment</span>
+                <CreditCard className="h-5 w-5 text-[var(--muted-foreground)]" aria-hidden="true" />
+                <span className="font-medium">Online Payment</span>
               </label>
             </div>
           </div>
@@ -820,32 +821,32 @@ const Checkout = () => {
 
         {/* Right: Order Summary */}
         <div className="lg:col-span-1 lg:sticky lg:top-24 lg:self-start space-y-6">
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] rounded-2xl p-6">
+          <div className="card p-6">
             <h3 className="text-lg font-semibold mb-4">Order Summary</h3>
-            <div className="space-y-2 text-sm">
+            <div className="space-y-2 text-sm tabular-nums">
               <div className="flex justify-between"><span>Items</span><span>{checkOutDetails?.cartItems?.length ?? 0}</span></div>
-              <div className="flex justify-between"><span>Subtotal</span><span>₹{(priceBreakdown?.subtotal ?? checkOutDetails?.totalPrice ?? 0).toFixed(2)}</span></div>
-              <div className="flex justify-between"><span>GST</span><span>₹{(priceBreakdown?.gst ?? 0).toFixed(2)}</span></div>
-              <div className="flex justify-between"><span>Delivery Fee</span><span>{selectedAddressId ? `₹${(priceBreakdown?.deliveryFee ?? 0).toFixed(2)}` : 'Select address'}</span></div>
+              <div className="flex justify-between tabular-nums"><span>Subtotal</span><span>₹{(priceBreakdown?.subtotal ?? checkOutDetails?.totalPrice ?? 0).toFixed(2)}</span></div>
+              <div className="flex justify-between tabular-nums"><span>GST</span><span>₹{(priceBreakdown?.gst ?? 0).toFixed(2)}</span></div>
+              <div className="flex justify-between tabular-nums"><span>Delivery Fee</span><span>{selectedAddressId ? `₹${(priceBreakdown?.deliveryFee ?? 0).toFixed(2)}` : 'Select address'}</span></div>
             </div>
-            <div className="mt-4 border-t border-[var(--border)] pt-4 flex justify-between font-semibold">
+            <div className="mt-4 border-t border-[var(--border)] pt-4 flex justify-between text-base font-semibold tabular-nums">
               <span>Total</span>
               <span>₹{(priceBreakdown?.total ?? checkOutDetails?.totalPrice ?? 0).toFixed(2)}</span>
             </div>
             {priceBreakdown && priceBreakdown.distanceKm > 18.0 && (
-              <div className="mt-4 p-4 border border-red-500/30 bg-red-500/10 dark:bg-red-950/20 text-red-600 dark:text-red-400 rounded-xl text-sm space-y-2">
-                <div className="font-semibold flex items-center gap-1.5 text-red-700 dark:text-red-300">
-                  ⚠️ Undeliverable Distance
+              <div role="alert" className="mt-4 p-4 border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)] rounded-xl text-sm space-y-2">
+                <div className="font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" /> Undeliverable Distance
                 </div>
                 <p className="leading-relaxed text-xs">
                   The selected delivery address is <strong>{priceBreakdown.distanceKm.toFixed(1)} km</strong> away. This is outside Gathr's maximum delivery range of <strong>18 km</strong> for this shop.
                 </p>
                 {shopDetails && (
-                  <p className="text-xs border-t border-red-500/20 pt-2 mt-2 text-red-600/90 dark:text-red-400/90">
+                  <p className="text-xs border-t border-[var(--destructive)]/20 pt-2 mt-2">
                     <strong>Shop Address:</strong> {shopDetails.address}
                   </p>
                 )}
-                <p className="text-xs font-semibold text-red-700 dark:text-red-300 mt-2">
+                <p className="text-xs font-semibold mt-2">
                   Please select or add a closer delivery address.
                 </p>
               </div>

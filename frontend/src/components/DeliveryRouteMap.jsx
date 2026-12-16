@@ -5,11 +5,15 @@ import axios from 'axios';
 import { useAuth, useUser } from '@clerk/nextjs';
 import { getDrivingRoute } from '@/lib/geo';
 import 'leaflet/dist/leaflet.css';
+import { getRouteColor } from '@/components/theme/tokens';
+import useModalA11y from '@/components/ui/useModalA11y';
 
 const containerStyle = {
   width: '100%',
   height: '400px',
-  borderRadius: '8px',
+  borderRadius: '12px',
+  overflow: 'hidden',
+  border: '1px solid var(--border)',
 };
 
 export default function DeliveryRouteMap({
@@ -32,6 +36,7 @@ export default function DeliveryRouteMap({
   }, [selectedOrder?.status]);
   const [mapCenter, setMapCenter] = useState(carrierLocation);
   const [showOtpModal, setShowOtpModal] = useState(false);
+  const otpModalRef = useModalA11y(showOtpModal, () => setShowOtpModal(false));
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(30);
@@ -246,7 +251,7 @@ export default function DeliveryRouteMap({
           if (routeLineRef.current) {
             routeLineRef.current.setLatLngs(coords);
           } else {
-            routeLineRef.current = L.polyline(coords, { color: 'blue' }).addTo(mapInstanceRef.current);
+            routeLineRef.current = L.polyline(coords, { color: getRouteColor(), weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(mapInstanceRef.current);
           }
           // Only auto-fit once, and never after user has interacted (to preserve their zoom)
           if (!didInitFitRef.current && !userInteractedRef.current && coords.length) {
@@ -350,13 +355,13 @@ export default function DeliveryRouteMap({
           ref={mapRef}
         />
       ) : (
-        <p>Loading map...</p>
+        <div className="skeleton w-full h-[400px] rounded-[var(--radius-lg)]" role="status" aria-label="Loading map" />
       )}
 
       {/* Action Buttons */}
       {currentStep === 'toShop' ? (
         <button
-          className="px-4 py-2 rounded mt-2 bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90"
+          className="btn btn-lg btn-primary btn-block sm:w-auto mt-2"
           onClick={async () => {
             try {
               const token = await getToken();
@@ -377,7 +382,7 @@ export default function DeliveryRouteMap({
         </button>
       ) : (
         <button
-          className="px-4 py-2 rounded mt-2 bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90"
+          className="btn btn-lg btn-success btn-block sm:w-auto mt-2"
           onClick={() => {
             setOtp('');
             setOtpSent(false);
@@ -392,11 +397,11 @@ export default function DeliveryRouteMap({
 
       {/* OTP Modal */}
       {showOtpModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-[10000]">
-          <div className="p-6 rounded-lg shadow-lg w-80 bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)]">
-            <h2 className="text-xl font-semibold mb-4 text-center" style={{ color: 'var(--foreground)' }}>Enter OTP</h2>
+        <div className="modal-backdrop flex items-center justify-center p-4">
+          <div ref={otpModalRef} role="dialog" aria-modal="true" aria-labelledby="otp-modal-title" tabIndex={-1} className="modal-panel p-6 w-full max-w-sm">
+            <h2 id="otp-modal-title" className="text-xl font-semibold mb-4 text-center" style={{ color: 'var(--foreground)' }}>Enter OTP</h2>
             {!otpSent ? (
-              <p className="text-center" style={{ color: 'var(--muted-foreground)' }}>Sending OTP to {selectedOrder?.Users?.email}...</p>
+              <p className="text-center flex items-center justify-center gap-2" role="status" style={{ color: 'var(--muted-foreground)' }}><span className="spinner" aria-hidden="true" />Sending OTP to {selectedOrder?.Users?.email}...</p>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2 mb-3" onPaste={handleOtpPaste}>
@@ -411,7 +416,7 @@ export default function DeliveryRouteMap({
                       value={d}
                       onChange={handleOtpChange(i)}
                       onKeyDown={handleOtpKeyDown(i)}
-                      className="w-10 h-12 text-center rounded bg-transparent border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--muted-foreground)] focus:outline-none focus:border-[var(--ring)]"
+                      className={`input w-11 h-13 px-0 text-center font-mono text-2xl tabular-nums ${d ? 'border-[var(--primary)]' : ''}`}
                       aria-label={`OTP digit ${i + 1}`}
                     />
                   ))}
@@ -419,20 +424,20 @@ export default function DeliveryRouteMap({
                 <div className="flex gap-2 justify-center">
                   <button
                     onClick={() => verifyOtp(selectedOrder?.Users?.email)}
-                    className="px-4 py-2 rounded bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold"
+                    className="btn btn-primary flex-1"
                   >
                     Verify
                   </button>
                   <button
                     onClick={() => setShowOtpModal(false)}
-                    className="px-4 py-2 rounded bg-[var(--muted)] text-[var(--muted-foreground)] hover:opacity-90 font-semibold"
+                    className="btn btn-outline flex-1"
                   >
                     Cancel
                   </button>
                 </div>
                 <div className="text-center mt-4">
                   {resendCountdown > 0 ? (
-                    <p className="text-xs text-[var(--muted-foreground)]">
+                    <p className="text-xs text-[var(--muted-foreground)] tabular-nums">
                       Resend OTP in {resendCountdown}s
                     </p>
                   ) : (
@@ -442,7 +447,7 @@ export default function DeliveryRouteMap({
                         setOtp('');
                         sendOtp(selectedOrder?.Users?.email);
                       }}
-                      className="text-xs text-[var(--primary)] hover:underline font-semibold"
+                      className="link text-xs font-semibold"
                     >
                       Resend OTP
                     </button>
@@ -455,12 +460,13 @@ export default function DeliveryRouteMap({
       )}
 
       {typeof document !== 'undefined' && alertConfig && createPortal(
-        <div className="fixed inset-0 flex items-center justify-center z-[10000] bg-black/60">
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-xl max-w-sm w-full mx-4 border border-[var(--border)] max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop flex items-center justify-center p-4">
+          <div role="alertdialog" aria-modal="true" className="modal-panel p-6 max-w-sm w-full max-h-[90vh] overflow-y-auto">
             <p className="text-sm font-medium mb-6 text-center">{alertConfig.message}</p>
             <button
               onClick={() => setAlertConfig(null)}
-              className="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition"
+              autoFocus
+              className="btn btn-primary btn-block"
             >
               OK
             </button>

@@ -4,6 +4,7 @@ import { useUser, useAuth } from '@clerk/nextjs';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
+import { requestBrowserLocation } from '@/lib/geolocation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const MAX_DISTANCE_KM = 20;
@@ -31,7 +32,7 @@ export default function NearbyOrders() {
   // Geolocation API location states
   const [location, setLocation] = useState(null);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
-  const [locationError, setLocationError] = useState(false);
+  const [locationError, setLocationError] = useState("");
 
   const getShortAddress = (addr) => {
     if (!addr) return '-';
@@ -48,31 +49,16 @@ export default function NearbyOrders() {
     return '-';
   };
 
-  const getBrowserLocation = useCallback(() => {
-    if (typeof window !== "undefined" && "geolocation" in navigator) {
-      setIsDetectingLocation(true);
-      setLocationError(false);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setLocation({
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude
-          });
-          setIsDetectingLocation(false);
-        },
-        (err) => {
-          console.error("Geolocation failed:", err);
-          setLocation(null);
-          setLocationError(true);
-          setIsDetectingLocation(false);
-          toast.error("Please enable browser location access to view nearby orders");
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    } else {
+  const getBrowserLocation = useCallback(async () => {
+    setIsDetectingLocation(true);
+    setLocationError("");
+    try {
+      setLocation(await requestBrowserLocation());
+    } catch (err) {
       setLocation(null);
-      setLocationError(true);
-      toast.error("Geolocation is not supported by your browser");
+      setLocationError(err?.message || "Couldn't get your location.");
+    } finally {
+      setIsDetectingLocation(false);
     }
   }, []);
 
@@ -179,7 +165,7 @@ export default function NearbyOrders() {
   return (
     <div className="p-6 md:p-10 bg-[var(--background)] text-[var(--foreground)] min-h-screen">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Nearby Orders</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mb-2">Nearby Orders</h1>
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -190,8 +176,8 @@ export default function NearbyOrders() {
         </div>
 
         {!location ? (
-          <div className="flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-3xl p-12 bg-[var(--card)]/40 min-h-[350px]">
-            <div className="w-20 h-20 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4 text-[var(--muted-foreground)]">
+          <div className="flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-12 bg-[var(--card)] min-h-[350px]">
+            <div className="w-20 h-20 rounded-full bg-[var(--secondary)] flex items-center justify-center mb-4 text-[var(--secondary-foreground)]">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
@@ -204,22 +190,27 @@ export default function NearbyOrders() {
             <button
               onClick={getBrowserLocation}
               disabled={isDetectingLocation}
-              className="mt-6 px-6 py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition disabled:opacity-70 flex items-center gap-2"
+              className="btn btn-lg btn-primary mt-6"
             >
               {isDetectingLocation ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[var(--primary-foreground)]" />
+                  <span className="spinner" aria-hidden="true" />
                   Detecting location...
                 </>
               ) : (
                 "Turn On Location"
               )}
             </button>
+            {locationError ? (
+              <p role="alert" className="mt-4 max-w-sm rounded-[var(--radius-md)] bg-[var(--destructive-soft)] px-3 py-2 text-sm text-[var(--destructive-soft-foreground)]">
+                {locationError}
+              </p>
+            ) : null}
           </div>
         ) : loading ? (
           <div className="grid gap-6">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="border border-[var(--border)] rounded-2xl p-6 bg-[var(--card)] animate-pulse">
+              <div key={i} className="card p-6 motion-safe:animate-pulse">
                 <div className="h-5 w-48 bg-[var(--muted)] rounded mb-4" />
                 <div className="h-4 w-32 bg-[var(--muted)] rounded mb-2" />
                 <div className="h-4 w-64 bg-[var(--muted)] rounded mb-2" />
@@ -228,8 +219,8 @@ export default function NearbyOrders() {
             ))}
           </div>
         ) : orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-3xl p-12 bg-[var(--card)]/40">
-            <div className="w-20 h-20 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4 text-[var(--muted-foreground)]">
+          <div className="flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-12 bg-[var(--card)]">
+            <div className="w-20 h-20 rounded-full bg-[var(--secondary)] flex items-center justify-center mb-4 text-[var(--secondary-foreground)]">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
               </svg>
@@ -254,13 +245,13 @@ export default function NearbyOrders() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 12 }}
                     transition={{ duration: 0.25 }}
-                    className="border border-[var(--border)] rounded-2xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm hover:shadow-md transition-shadow flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
+                    className="card card-interactive p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
                   >
                     <div className="space-y-3 flex-1 w-full">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <h2 className="text-xl font-bold">Order #{shortId}</h2>
+                        <h2 className="text-lg font-semibold">Order <span className="font-mono tabular-nums">#{shortId}</span></h2>
                         {order.distance !== null && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--primary)]/10 text-[var(--primary)]">
+                          <span className="badge badge-secondary tabular-nums">
                             {order.distance.toFixed(1)} km away
                           </span>
                         )}
@@ -268,12 +259,12 @@ export default function NearbyOrders() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <h3 className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider">Shop Address</h3>
+                          <h3 className="eyebrow">Shop Address</h3>
                           <p className="text-sm font-semibold mt-0.5">{order.Shops?.shop_name}</p>
                           <p className="text-sm text-[var(--muted-foreground)]">{order.Shops?.address}</p>
                         </div>
                         <div>
-                          <h3 className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider">Delivery Address</h3>
+                          <h3 className="eyebrow">Delivery Address</h3>
                           <p className="text-sm font-semibold mt-0.5">{getShortAddress(order.Addresses)}</p>
                           <p className="text-sm text-[var(--muted-foreground)]">{order.Addresses?.address}</p>
                         </div>
@@ -281,12 +272,12 @@ export default function NearbyOrders() {
 
                       <div className="border-t border-[var(--border)] pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex-1">
-                          <span className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider block">Items Summary</span>
+                          <span className="eyebrow block">Items Summary</span>
                           <span className="text-sm mt-0.5 text-[var(--foreground)]">{itemsSummary}</span>
                         </div>
                         <div className="text-left sm:text-right shrink-0">
-                          <span className="text-xs uppercase font-bold text-[var(--muted-foreground)] tracking-wider block">Order Total</span>
-                          <span className="text-lg font-black text-[var(--foreground)]">₹{order.amount_paid}</span>
+                          <span className="eyebrow block">Order Total</span>
+                          <span className="text-lg font-semibold tabular-nums text-[var(--foreground)]">₹{order.amount_paid}</span>
                         </div>
                       </div>
                     </div>
@@ -294,13 +285,13 @@ export default function NearbyOrders() {
                     <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
                       <button
                         onClick={() => handleAcceptOrder(order.id)}
-                        className="w-full sm:w-auto px-6 py-3 font-semibold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity text-center"
+                        className="w-full sm:w-auto btn btn-lg btn-primary text-center"
                       >
                         Accept
                       </button>
                       <button
                         onClick={() => handleRejectOrder(order.id)}
-                        className="w-full sm:w-auto px-6 py-3 font-semibold rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/40 transition-colors text-center"
+                        className="w-full sm:w-auto btn btn-lg btn-outline text-center"
                       >
                         Reject
                       </button>

@@ -66,10 +66,10 @@ const AllOrders = () => {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto p-6">
-        <div className="h-8 w-48 bg-[var(--muted)] rounded mb-6 animate-pulse" />
+        <div className="skeleton h-8 w-48 mb-6" />
         <div className="space-y-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="border border-[var(--border)] rounded-2xl p-4 bg-[var(--card)] text-[var(--card-foreground)] animate-pulse">
+            <div key={i} className="card p-4 motion-safe:animate-pulse">
               <div className="flex justify-between items-center">
                 <div className="space-y-2">
                   <div className="h-5 w-40 bg-[var(--muted)] rounded" />
@@ -95,7 +95,7 @@ const AllOrders = () => {
 
   if (!orders.length) {
     return (
-      <div className="text-center text-gray-500 mt-10">
+      <div className="max-w-5xl mx-auto mt-10 p-10 text-center text-[var(--muted-foreground)] border border-dashed border-[var(--input)] rounded-2xl bg-[var(--card)]">
         No orders found.
       </div>
     );
@@ -103,45 +103,49 @@ const AllOrders = () => {
 
   return (
     <div className="max-w-5xl mx-auto p-6 space-y-4">
-      <h1 className="text-2xl font-semibold mb-4">Orders</h1>
+      <h1 className="font-display text-3xl font-semibold tracking-tight mb-4">Orders</h1>
 
       {orders.map((order) => (
         <div
           key={order.id}
-          className="border border-[var(--border)] rounded-2xl p-4 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm"
+          className="card p-4"
         >
           <div
-            className="flex justify-between items-center cursor-pointer"
+            className="flex justify-between items-center cursor-pointer rounded-lg"
+            role="button"
+            tabIndex={0}
+            aria-expanded={expandedOrder === order.id}
             onClick={() => toggleExpand(order.id)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpand(order.id); } }}
           >
             <div>
               <p className="font-semibold text-lg text-[var(--card-foreground)]">
-                Order #{order.id} —{" "}
+                Order <span className="font-mono tabular-nums">#{order.id}</span> —{" "}
                 <span className="text-sm text-[var(--muted-foreground)]">
                   {new Date(order.created_at).toLocaleString()}
                 </span>
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                <span className="px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)]">{order.payment_method}</span>
-                <span className={`px-2 py-0.5 rounded-full border ${order.payment_status === 'paid' ? 'bg-[color-mix(in_oklab,var(--success),white_85%)] text-[var(--success)] border-[var(--border)]' : 'bg-[color-mix(in_oklab,var(--destructive),white_85%)] text-[var(--destructive)] border-[var(--border)]'}`}>
+                <span className="badge badge-muted uppercase">{order.payment_method}</span>
+                <span className={`badge ${['paid', 'success'].includes(String(order.payment_status).toLowerCase()) ? 'badge-success' : String(order.payment_status).toLowerCase() === 'pending' ? 'badge-warning' : String(order.payment_status).toLowerCase() === 'refunded' ? 'badge-info' : 'badge-destructive'}`}>
                   Payment: {order.payment_status}
                 </span>
                 {order.status && (
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)]">
-                    Status: {order.status}
+                  <span className={`badge ${({ ordered: 'badge-info', pending: 'badge-warning', accepted: 'badge-secondary', picked_up: 'badge-highlight', ontheway: 'badge-primary', delivered: 'badge-success', cancelled: 'badge-destructive' })[String(order.status).toLowerCase().replace(/'/g, '')] || 'badge-muted'}`}>
+                    Status: {String(order.status).toLowerCase().replace(/'/g, '') === 'ontheway' ? 'On the way' : order.status}
                   </span>
                 )}
               </div>
             </div>
             {expandedOrder === order.id ? (
-              <ChevronUp className="text-gray-500" />
+              <ChevronUp className="text-[var(--muted-foreground)]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="text-gray-500" />
+              <ChevronDown className="text-[var(--muted-foreground)]" aria-hidden="true" />
             )}
           </div>
 
           {expandedOrder === order.id && (
-            <div className="mt-4 border-t pt-4 space-y-4">
+            <div className="mt-4 border-t border-[var(--border)] pt-4 space-y-4">
               {/* 🛒 Cart Items */}
               <div>
                 <h3 className="font-medium mb-2 text-[var(--card-foreground)]">Items:</h3>
@@ -150,7 +154,7 @@ const AllOrders = () => {
                     {order.Cart.Cart_items.map((ci) => (
                       <div
                         key={ci.id}
-                        className="flex items-center gap-3 border border-[var(--border)] rounded-lg p-3"
+                        className="flex items-center gap-3 border border-[var(--border)] rounded-xl p-3"
                       >
                         <img
                           src={ci.Items?.images?.[0]?.url}
@@ -180,7 +184,7 @@ const AllOrders = () => {
               <div>
                 <h3 className="font-medium mb-2 text-[var(--card-foreground)]">Carrier:</h3>
                 {order.Users ? (
-                  <div className="rounded-lg p-3 text-sm bg-[var(--muted)]/30 text-[var(--card-foreground)] border border-[var(--border)]">
+                  <div className="rounded-xl p-3 text-sm bg-[var(--muted)] text-[var(--card-foreground)] border border-[var(--border)]">
                     <p>
                       <span className="font-medium">ID:</span> {order.Users.id}
                     </p>
@@ -206,7 +210,7 @@ const AllOrders = () => {
               <div>
                 <h3 className="font-medium mb-2 text-[var(--card-foreground)]">Delivery Address:</h3>
                 {order.Addresses ? (
-                  <div className="rounded-lg p-3 text-sm bg-[var(--muted)]/30 text-[var(--card-foreground)] border border-[var(--border)]">
+                  <div className="rounded-xl p-3 text-sm bg-[var(--muted)] text-[var(--card-foreground)] border border-[var(--border)]">
                     <p>
                       <span className="font-medium">{getShortAddress(order.Addresses)}</span>
                     </p>
@@ -238,7 +242,7 @@ const AllOrders = () => {
 
       <div className="mt-6 flex items-center justify-center gap-3">
         <button
-          className="px-3 py-1.5 rounded-md border border-[var(--border)] disabled:opacity-50"
+          className="btn btn-sm btn-outline"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1 || loading}
         >
@@ -248,7 +252,7 @@ const AllOrders = () => {
           Page {page} of {Math.max(1, Math.ceil(total / limit))}
         </span>
         <button
-          className="px-3 py-1.5 rounded-md border border-[var(--border)] disabled:opacity-50"
+          className="btn btn-sm btn-outline"
           onClick={() => setPage((p) => p + 1)}
           disabled={loading || page >= Math.max(1, Math.ceil(total / limit))}
         >

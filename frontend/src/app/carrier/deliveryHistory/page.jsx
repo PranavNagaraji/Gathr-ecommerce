@@ -72,7 +72,7 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 bg-[var(--background)] text-[var(--foreground)]">
-        <h1 className="text-2xl font-bold mb-4">Delivery History</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight mb-4">Delivery History</h1>
 
         <motion.div className="grid gap-6" role="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {orders.length ? (
@@ -83,31 +83,31 @@ export default function Dashboard() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="border border-[var(--border)] rounded-2xl shadow-sm p-4 bg-[var(--card)] text-[var(--card-foreground)] flex flex-col gap-4"
+                  className="card p-4 flex flex-col gap-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-base font-semibold">Order #{formatOrderId(order.id)}</h2>
-                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">₹{order.amount_paid}</p>
+                      <h2 className="text-base font-semibold">Order <span className="font-mono tabular-nums">#{formatOrderId(order.id)}</span></h2>
+                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">₹{order.amount_paid}</p>
                     </div>
                   {(() => {
                     const orderStatus = (order.status || '').replace(/'/g, '').toLowerCase();
                     let statusText = order.status || 'Pending';
-                    let badgeClass = 'bg-neutral-100 text-neutral-800 dark:bg-neutral-900/30 dark:text-neutral-300';
+                    let badgeClass = 'badge-muted';
 
                     if (orderStatus === 'delivered') {
                       statusText = 'Delivered';
-                      badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300';
+                      badgeClass = 'badge-success';
                     } else if (orderStatus === 'ontheway') {
-                      statusText = 'On The Way';
-                      badgeClass = 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
+                      statusText = 'On the way';
+                      badgeClass = 'badge-primary';
                     } else if (orderStatus === 'accepted') {
                       statusText = 'Accepted';
-                      badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300';
+                      badgeClass = 'badge-secondary';
                     }
 
                     return (
-                      <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold capitalize ${badgeClass}`}>
+                      <span className={`badge capitalize ${badgeClass}`}>
                         {statusText}
                       </span>
                     );
@@ -130,8 +130,8 @@ export default function Dashboard() {
             ))
         ) : (
             <div className="max-w-4xl mx-auto p-6">
-              <div className="mt-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-2xl p-10 bg-[var(--card)]/40">
-                <div className="w-24 h-24 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4">
+              <div className="mt-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)]">
+                <div className="w-20 h-20 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] flex items-center justify-center mb-4">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="w-10 h-10 text-[var(--muted-foreground)]">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 7h4l2 4h8l2-4h2M7 17h10M9 21h6" />
                   </svg>

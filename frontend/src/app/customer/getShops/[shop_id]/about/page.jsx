@@ -47,11 +47,11 @@ export default function ShopAboutPage() {
   const hasCoords = lat != null && lng != null && `${lat}` !== "" && `${lng}` !== "";
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 py-10">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 py-10">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="font-extrabold text-3xl sm:text-4xl tracking-tight">Shop Details</h1>
-          <Link href={`/customer/getShops/${shop_id}`} className="px-4 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)]/50">Back to items</Link>
+          <h1 className="font-display font-semibold text-3xl sm:text-4xl tracking-tight">Shop Details</h1>
+          <Link href={`/customer/getShops/${shop_id}`} className="btn btn-outline">Back to items</Link>
         </div>
 
         {/* Hero image */}
@@ -64,9 +64,9 @@ export default function ShopAboutPage() {
           </div>
         )}
 
-        <div className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-sm border border-[var(--border)]">
+        <div className="card p-6">
           {loading ? (
-            <div className="animate-pulse space-y-5">
+            <div className="motion-safe:animate-pulse space-y-5">
               <div>
                 <div className="h-8 w-48 bg-[var(--muted)] rounded" />
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -97,11 +97,11 @@ export default function ShopAboutPage() {
           ) : shop ? (
             <div className="space-y-5">
               <div>
-                <h2 className="text-2xl font-bold">{shop.shop_name}</h2>
+                <h2 className="font-display text-2xl font-semibold">{shop.shop_name}</h2>
                 {shop.category && Array.isArray(shop.category) && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {shop.category.map((c, i) => (
-                      <span key={i} className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{c}</span>
+                      <span key={i} className="badge badge-muted">{c}</span>
                     ))}
                   </div>
                 )}
@@ -119,12 +119,6 @@ export default function ShopAboutPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div>
-                    <div className="text-sm text-[var(--muted-foreground)]">Account No.</div>
-                    <div className="font-medium">{shop.account_no || "-"}</div>
-                  </div>
-                </div>
               </div>
 
               <div className="mt-2">
@@ -147,7 +141,7 @@ export default function ShopAboutPage() {
                     href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 mt-3 px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90"
+                    className="btn btn-primary mt-3"
                   >
                     Open in Maps
                   </a>

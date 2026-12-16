@@ -40,3 +40,8 @@ next-env.d.ts
 .turbo
 coverage/
 dist/
+# Test output
+__pycache__/
+.pytest_cache/
+tests/lighthouse/reports/
+test-results/

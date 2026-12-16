@@ -29,7 +29,8 @@ const server = http.createServer(app);
 const allowedOrigins = ["https://gathr-ecommerce.vercel.app", "http://localhost:3000"];
 app.use(cors({
   origin: allowedOrigins,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  // PATCH is used by the admin complaints page (PATCH /api/complaints/:id/status)
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   credentials: true
 }));
 
@@ -287,7 +288,9 @@ server.listen(port, '0.0.0.0', () => {
   console.log(`Backend + Socket.IO running on ${port}`);
 });
 
-// Non-blocking — won't delay startup
-createIndex()
-  .then(() => seedFromSupabase())
-  .catch(err => console.error("Redis init failed:", err));
+// Non-blocking — won't delay startup. Skipped when Redis isn't connected (search then falls back to the database).
+if (redisClient.isReady) {
+  createIndex()
+    .then(() => seedFromSupabase())
+    .catch(err => console.error("Redis init failed:", err));
+}

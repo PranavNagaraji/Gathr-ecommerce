@@ -10,6 +10,8 @@ import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { reverseGeocode, searchAddress } from "@/lib/geo";
 import { showToast } from "@/components/ui/Notification";
+import useModalA11y from "@/components/ui/useModalA11y";
+import { LocateFixed, X } from "lucide-react";
 
 export default function AddressManager() {
   const { user } = useUser();
@@ -238,13 +240,15 @@ export default function AddressManager() {
     }
   };
 
+  const modalRef = useModalA11y(addressToggle, () => setAddressToggle(false));
+
   return (
     <div className="bg-[var(--card)] text-[var(--card-foreground)]">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold">Your Addresses</h2>
         <button
           onClick={() => setAddressToggle(true)}
-          className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90"
+          className="btn btn-sm btn-primary"
         >
           Add Address
         </button>
@@ -254,16 +258,16 @@ export default function AddressManager() {
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {addresses.map((address, idx) => (
-            <div key={idx} className="relative border border-[var(--border)] rounded-xl p-4 bg-[var(--card)]">
+            <div key={idx} className="card relative p-4">
               <button
                 onClick={() => handleDeleteAddress(address.id)}
-                className="absolute top-3 right-3 text-[var(--destructive)] hover:opacity-80"
+                className="icon-btn absolute top-2 right-2 h-9 w-9 hover:!bg-[var(--destructive-soft)] hover:!text-[var(--destructive-soft-foreground)]"
                 aria-label="Delete address"
                 title="Delete address"
               >
-                <Trash2 size={18} />
+                <Trash2 size={18} aria-hidden="true" />
               </button>
-              <div className="font-semibold mb-1 pr-6">{address.title}</div>
+              <div className="font-semibold mb-1 pr-10">{address.title}</div>
               <div className="text-sm text-[var(--muted-foreground)]">{address.address}</div>
             </div>
           ))}
@@ -271,16 +275,16 @@ export default function AddressManager() {
       )}
 
       {addressToggle && (
-        <div className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-[var(--popover)] text-[var(--popover-foreground)] border border-[var(--border)] rounded-2xl p-6 w-full max-w-xl relative space-y-4 shadow-xl">
+        <div className="modal-backdrop flex items-center justify-center p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setAddressToggle(false); }}>
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="add-address-title" tabIndex={-1} className="modal-panel p-6 w-full max-w-xl relative space-y-4 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setAddressToggle(false)}
-              className="absolute top-3 right-3 text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl font-bold"
+              className="icon-btn absolute top-3 right-3"
               aria-label="Close"
             >
-              ✕
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
-            <h3 className="text-lg font-semibold">Add New Address</h3>
+            <h3 id="add-address-title" className="text-lg font-semibold">Add New Address</h3>
             
             <div className="space-y-1">
               <label className="text-sm font-medium">Title</label>
@@ -289,7 +293,7 @@ export default function AddressManager() {
                 placeholder="e.g. Home, Work"
                 value={addAddress.title}
                 onChange={(e) => setAddAddress((p) => ({ ...p, title: e.target.value }))}
-                className="border border-[var(--border)] p-2 rounded-md w-full bg-[var(--card)] text-[var(--card-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+                className="input w-full"
               />
             </div>
 
@@ -300,8 +304,9 @@ export default function AddressManager() {
                   type="button"
                   onClick={handleFetchCurrentLocation}
                   disabled={fetchingLocation}
-                  className="text-xs text-[var(--primary)] hover:underline flex items-center gap-1 font-semibold disabled:opacity-50"
+                  className="text-xs text-[var(--primary)] hover:text-[var(--primary-hover)] hover:underline underline-offset-2 flex items-center gap-1 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
+                  {fetchingLocation ? <span className="spinner h-3 w-3" aria-hidden="true" /> : <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />}
                   {fetchingLocation ? "Locating..." : "Use Current Location"}
                 </button>
               </div>
@@ -314,18 +319,18 @@ export default function AddressManager() {
                   onBlur={() => setTimeout(() => setShowSearchDropdown(false), 160)}
                   onFocus={() => searchResults.length > 0 && setShowSearchDropdown(true)}
                   autoComplete="off"
-                  className="border border-[var(--border)] p-2 rounded-md w-full bg-[var(--card)] text-[var(--card-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]"
+                  className="input w-full"
                 />
                 {showSearchDropdown && searchResults.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full mt-1 z-[99999] bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl overflow-hidden">
+                  <div className="menu absolute left-0 right-0 top-full mt-1 z-(--z-popover) overflow-hidden" role="listbox">
                     {searchResults.map((r, idx) => (
                       <button
                         key={r.place_id}
                         type="button"
                         onMouseDown={() => handleSearchSelect(r)}
-                        className={`w-full text-left px-3 py-2.5 text-sm hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors ${
-                          idx < searchResults.length - 1 ? 'border-b border-[var(--border)]' : ''
-                        }`}
+                        role="option"
+                        aria-selected="false"
+                        className="menu-item text-[var(--foreground)]"
                       >
                         {r.description}
                       </button>
@@ -335,7 +340,7 @@ export default function AddressManager() {
               </div>
             </div>
 
-            <div className="rounded-lg overflow-hidden border border-[var(--border)]">
+            <div className="rounded-[var(--radius-lg)] overflow-hidden border border-[var(--border)]">
               <MiniLeafletMap
                 style={{ width: "100%", height: "240px" }}
                 center={
@@ -359,13 +364,13 @@ export default function AddressManager() {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 onClick={() => setAddressToggle(false)}
-                className="px-4 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)]/40 transition-colors"
+                className="btn btn-outline"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddAddress}
-                className="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity"
+                className="btn btn-primary"
               >
                 Save
               </button>

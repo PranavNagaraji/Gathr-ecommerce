@@ -9,6 +9,7 @@ import { useUser, useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import AddressMapPicker from '@/components/shared/AddressMapPicker';
+import { textFieldSx, primaryButtonSx, secondaryButtonSx } from '@/components/theme/muiSx';
 
 export default function CreateCarrier() {
   const { user } = useUser();
@@ -230,39 +231,23 @@ export default function CreateCarrier() {
     );
   };
 
-  const textFieldSx = {
-    '& .MuiInputLabel-root': { color: 'var(--muted-foreground)', fontFamily: 'Poppins, sans-serif', fontWeight: 500 },
-    '& .MuiOutlinedInput-root': {
-      color: 'var(--foreground)',
-      backgroundColor: 'var(--card)',
-      borderRadius: 2,
-      '& fieldset': { borderColor: 'var(--border)' },
-      '&:hover fieldset': { borderColor: 'var(--primary)' },
-      '&.Mui-focused fieldset': { borderColor: 'var(--primary)' }
-    },
-    '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: 'var(--muted-foreground)', opacity: 1 },
-    '& .MuiInputBase-input::placeholder': { color: 'var(--muted-foreground)', opacity: 1 },
-    fontSize: '1rem'
-  };
-
+  // Shared token-based MUI styles (see components/theme/muiSx.js)
   const buttonSx = {
     py: 1.5,
     fontSize: '1rem',
-    fontWeight: 600,
-    borderRadius: 3,
-    textTransform: 'none'
   };
 
   return (
     <Box className="flex justify-center items-center min-h-screen p-6 bg-[var(--background)] text-[var(--foreground)]">
       <Paper
-        className={`w-full ${form.isVerified ? 'max-w-6xl' : 'max-w-xl'} p-8 rounded-3xl shadow-2xl border transition-[max-width] duration-300`}
-        sx={{ bgcolor: 'var(--card)', color: 'var(--card-foreground)', borderColor: 'var(--border)' }}
+        className={`w-full ${form.isVerified ? 'max-w-6xl' : 'max-w-xl'} p-6 sm:p-8 rounded-2xl border transition-[max-width] duration-300`}
+        elevation={0}
+        sx={{ bgcolor: 'var(--card)', color: 'var(--card-foreground)', borderColor: 'var(--border)', boxShadow: 'var(--elev-3)' }}
       >
-        <Typography variant="h3" className="text-center mb-4 font-bold" sx={{ color: 'var(--foreground)', fontFamily: 'Poppins, sans-serif' }}>
+        <Typography variant="h3" className="font-display text-center" sx={{ mb: 2, color: 'var(--foreground)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: { xs: '2rem', sm: '2.5rem' }, letterSpacing: '-0.015em' }}>
           Create Carrier
         </Typography>
-        <Typography variant="body1" className="text-center mb-6" sx={{ color: 'var(--muted-foreground)', fontFamily: 'Poppins, sans-serif', fontSize: '1rem' }}>
+        <Typography variant="body1" className="text-center" sx={{ mb: 3, color: 'var(--muted-foreground)', fontFamily: 'inherit', fontSize: '1rem' }}>
           Verify your phone number and complete your profile to get started.
         </Typography>
 
@@ -271,13 +256,13 @@ export default function CreateCarrier() {
             <TextField label="Phone Number" placeholder="+91XXXXXXXXXX" value={form.phone} name="phone" onChange={handleChange} fullWidth variant="outlined" sx={textFieldSx} disabled={form.otpSent} />
 
             {!form.otpSent ? (
-              <Button variant="contained" onClick={sendOtp} fullWidth sx={{ ...buttonSx, bgcolor: 'var(--primary)', color: 'var(--primary-foreground)', '&:hover': { opacity: 0.9 } }}>
+              <Button variant="contained" onClick={sendOtp} fullWidth sx={{ ...primaryButtonSx, ...buttonSx }}>
                 Send OTP
               </Button>
             ) : (
               <>
                 <TextField label="Enter OTP" value={form.otp} name="otp" onChange={handleChange} fullWidth variant="outlined" sx={textFieldSx} />
-                <Button variant="contained" onClick={verifyOtp} fullWidth sx={{ ...buttonSx, bgcolor: 'var(--primary)', color: 'var(--primary-foreground)', '&:hover': { opacity: 0.9 } }}>
+                <Button variant="contained" onClick={verifyOtp} fullWidth sx={{ ...primaryButtonSx, ...buttonSx }}>
                   Verify OTP
                 </Button>
               </>
@@ -290,7 +275,7 @@ export default function CreateCarrier() {
               <TextField label="Aadhar Number" value={form.aadharNumber} name="aadharNumber" onChange={handleChange} fullWidth variant="outlined" sx={textFieldSx} required />
               <div>
                 <TextField
-                  label="Bank Account Number *"
+                  label="Bank Account Number"
                   value={form.bankAccount}
                   name="bankAccount"
                   onChange={(e) => {
@@ -308,18 +293,18 @@ export default function CreateCarrier() {
               </div>
 
               <Box>
-                <Button variant="contained" component="label" fullWidth sx={{ ...buttonSx, bgcolor: 'var(--muted)', color: 'var(--muted-foreground)', '&:hover': { bgcolor: 'var(--accent)', color: 'var(--accent-foreground)', margin: '0.5rem' } }}>
+                <Button variant="contained" component="label" fullWidth sx={{ ...secondaryButtonSx, ...buttonSx }}>
                   Upload Profile Picture
                   <input type="file" hidden accept="image/*" onChange={handleImage} />
                 </Button>
                 {preview && (
                   <Box className="mt-4 flex justify-center">
-                    <Image src={preview} alt="Profile Preview" width={120} height={120} className="rounded-full object-cover shadow-lg" />
+                    <Image src={preview} alt="Profile Preview" width={120} height={120} className="rounded-full object-cover ring-2 ring-[var(--border)] shadow-md" />
                   </Box>
                 )}
               </Box>
 
-              <Button type="submit" variant="contained" fullWidth sx={{ ...buttonSx, bgcolor: 'var(--primary)', color: 'var(--primary-foreground)', '&:hover': { opacity: 0.9 } }}>
+              <Button type="submit" variant="contained" fullWidth sx={{ ...primaryButtonSx, ...buttonSx }}>
                 Create Carrier
               </Button>
             </form>
@@ -329,8 +314,9 @@ export default function CreateCarrier() {
                 type="button"
                 onClick={handleFetchCurrentLocation}
                 disabled={fetchingLocation}
-                className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 text-sm"
+                className="btn btn-outline btn-block"
               >
+                {fetchingLocation && <span className="spinner" aria-hidden="true" />}
                 {fetchingLocation ? "Fetching Location..." : "Use Current Location"}
               </button>
               <AddressMapPicker

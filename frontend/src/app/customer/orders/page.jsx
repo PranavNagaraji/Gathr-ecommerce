@@ -15,34 +15,41 @@ const Orders = () => {
   const [limit] = useState(9);
   const [total, setTotal] = useState(0);
 
+  // Status matrix (semantic tokens; readable in both themes)
   const statusStyles = {
-    ordered: "bg-blue-100 text-blue-800",
-    accepted: "bg-amber-100 text-amber-800",
-    ontheway: "bg-purple-100 text-purple-800",
-    picked_up: "bg-purple-100 text-purple-800",
-    delivered: "bg-green-100 text-green-800",
-    cancelled: "bg-red-100 text-red-800",
+    ordered: "badge-info",
+    pending: "badge-warning",
+    accepted: "badge-secondary",
+    picked_up: "badge-highlight",
+    ontheway: "badge-primary",
+    delivered: "badge-success",
+    cancelled: "badge-destructive",
   };
   const getStatusStyle = (s) =>
-    statusStyles[s?.toLowerCase?.()?.replace(/'/g, "")] ||
-    "bg-[var(--muted)] text-[var(--muted-foreground)]";
+    statusStyles[s?.toLowerCase?.()?.replace(/'/g, "")] || "badge-muted";
+  const statusLabel = (s) => {
+    const k = s?.toLowerCase?.()?.replace(/'/g, "");
+    if (k === "ontheway") return "On the way";
+    if (k === "picked_up") return "Picked up";
+    return s;
+  };
 
   const paymentStyles = {
-    paid: "bg-emerald-100 text-emerald-800",
-    success: "bg-emerald-100 text-emerald-800",
-    pending: "bg-amber-100 text-amber-800",
-    failed: "bg-red-100 text-red-800",
-    declined: "bg-red-100 text-red-800",
-    refunded: "bg-sky-100 text-sky-800",
+    paid: "badge-success",
+    success: "badge-success",
+    pending: "badge-warning",
+    failed: "badge-destructive",
+    declined: "badge-destructive",
+    refunded: "badge-info",
   };
   const getPaymentStyle = (s) =>
-    paymentStyles[s?.toLowerCase?.()] || "bg-[var(--muted)] text-[var(--muted-foreground)]";
+    paymentStyles[s?.toLowerCase?.()] || "badge-muted";
 
   const deliverySteps = ["pending", "accepted", "ontheway", "delivered"];
   const deliveryLabels = {
     pending: "Pending",
     accepted: "Accepted",
-    ontheway: "Ontheway",
+    ontheway: "On the way",
     delivered: "Delivered",
   };
 
@@ -124,12 +131,12 @@ const Orders = () => {
     return (
       <div className="max-w-6xl mx-auto p-6">
         <header className="mb-6 text-center">
-          <div className="h-8 w-48 bg-[var(--muted)] rounded mx-auto animate-pulse" />
-          <div className="h-4 w-64 bg-[var(--muted)] rounded mx-auto mt-3 animate-pulse" />
+          <div className="skeleton h-8 w-48 mx-auto" />
+          <div className="skeleton h-4 w-64 mx-auto mt-3" />
         </header>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {Array.from({ length: 9 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 animate-pulse">
+            <div key={i} className="card p-4 motion-safe:animate-pulse">
               <div className="h-5 w-40 bg-[var(--muted)] rounded" />
               <div className="h-3 w-28 bg-[var(--muted)] rounded mt-2" />
               <div className="mt-4 space-y-2">
@@ -154,15 +161,15 @@ const Orders = () => {
   if (!orders.length)
     return (
       <div className="max-w-4xl mx-auto p-6">
-        <div className="mt-10 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)] rounded-2xl p-10 bg-[var(--card)]/40">
-          <div className="w-24 h-24 rounded-full bg-[var(--muted)] flex items-center justify-center mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="w-10 h-10 text-[var(--muted-foreground)]">
+        <div className="mt-10 flex flex-col items-center justify-center text-center border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)]">
+          <div className="w-20 h-20 rounded-full bg-[var(--secondary)] flex items-center justify-center mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" className="w-9 h-9 text-[var(--secondary-foreground)]">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 3h3l.4 2M7 13h10l2-8H6.4M7 13l-1.293 1.293A1 1 0 006 15h2m-1-2v6a2 2 0 002 2h8a2 2 0 002-2v-6" />
             </svg>
           </div>
           <h2 className="text-2xl font-semibold">No orders yet</h2>
           <p className="mt-2 text-[var(--muted-foreground)] max-w-md">You haven’t placed any orders. Start exploring shops and add items to your cart.</p>
-          <a href="/customer/getShops" className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">
+          <a href="/customer/getShops" className="btn btn-primary mt-6">
             Browse Shops
           </a>
         </div>
@@ -172,7 +179,7 @@ const Orders = () => {
   return (
     <div className="max-w-6xl mx-auto p-6">
       <header className="mb-6 text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)]">Your Orders</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--foreground)]">Your Orders</h1>
         <p className="text-sm text-[var(--muted-foreground)] mt-2">View recent purchases and their status</p>
       </header>
       <motion.section
@@ -192,25 +199,25 @@ const Orders = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="group rounded-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5"
+              className="group card card-interactive"
             >
               <Link href={`/customer/orders/${order.id}`} className="block p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-2xl">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold">Order #{formatOrderId(order.id)}</h2>
+                    <h2 className="text-base font-semibold">Order <span className="font-mono tabular-nums">#{formatOrderId(order.id)}</span></h2>
                     <p className="text-xs text-[var(--muted-foreground)] mt-0.5">{new Date(order.created_at).toLocaleString()}</p>
                   </div>
                   <div className="flex flex-wrap gap-2 justify-end items-center">
-                    <span className={`text-xs px-2 py-1 rounded-full ${getPaymentStyle(order.payment_status)} capitalize`}>
+                    <span className={`badge ${getPaymentStyle(order.payment_status)} capitalize`}>
                       {order.payment_status}
                     </span>
-                    <span className={`text-xs px-2 py-1 rounded-full ${getStatusStyle(order.status)} capitalize`}>
-                      {order.status?.replace(/'/g, '')}
+                    <span className={`badge ${getStatusStyle(order.status)} capitalize`}>
+                      {statusLabel(order.status?.replace(/'/g, ''))}
                     </span>
                   </div>
                 </div>
                 <dl className="mt-3 space-y-1 text-sm">
-                  <div className="flex justify-between"><dt className="text-[var(--muted-foreground)]">Amount Paid</dt><dd className="font-medium">₹{order.amount_paid}</dd></div>
+                  <div className="flex justify-between"><dt className="text-[var(--muted-foreground)]">Amount Paid</dt><dd className="font-medium tabular-nums">₹{order.amount_paid}</dd></div>
                   <div className="flex justify-between"><dt className="text-[var(--muted-foreground)]">Method</dt><dd className="font-medium">{order.payment_method?.toUpperCase?.() || '-'}</dd></div>
                   <div className="flex justify-between">
                     <dt className="text-[var(--muted-foreground)]">Address</dt>
@@ -245,7 +252,7 @@ const Orders = () => {
                             {idx > 0 && (
                               <div className={`h-0.5 flex-1 ${currentIdx > idx - 1 ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`} />
                             )}
-                            <div className={`h-2.5 w-2.5 rounded-full ${completed ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`} />
+                            <div className={`h-2.5 w-2.5 rounded-full ${completed ? 'bg-[var(--primary)]' : 'bg-[var(--card)] ring-1 ring-[var(--input)]'}`} />
                             {idx < deliverySteps.length - 1 && (
                               <div className={`h-0.5 flex-1 ${currentIdx > idx ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`} />
                             )}
@@ -263,7 +270,7 @@ const Orders = () => {
       </motion.section>
       <div className="mt-6 flex items-center justify-center gap-3">
         <button
-          className="px-3 py-1.5 rounded-md border border-[var(--border)] disabled:opacity-50"
+          className="btn btn-sm btn-outline"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1 || loading}
         >
@@ -273,7 +280,7 @@ const Orders = () => {
           Page {page} of {Math.max(1, Math.ceil(total / limit))}
         </span>
         <button
-          className="px-3 py-1.5 rounded-md border border-[var(--border)] disabled:opacity-50"
+          className="btn btn-sm btn-outline"
           onClick={() => setPage((p) => p + 1)}
           disabled={loading || page >= Math.max(1, Math.ceil(total / limit))}
         >

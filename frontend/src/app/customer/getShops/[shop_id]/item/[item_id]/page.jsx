@@ -3,7 +3,6 @@
 import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
 import { useEffect, useState } from "react";
-import ReactDOM from "react-dom";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -14,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Trash2, Heart } from "lucide-react";
 import { App as AntdApp } from "antd"; // Import Antd's App provider
 import Link from "next/link";
+import ShopConflictModal from "@/components/ui/ShopConflictModal";
 
 // All of your page logic is now in this component
 const ItemDetailsContent = () => {
@@ -27,6 +27,7 @@ const ItemDetailsContent = () => {
   const { notification } = AntdApp.useApp();
 
   const [userId, setUserId] = useState(0);
+  const [postingComment, setPostingComment] = useState(false);
   const [item, setItem] = useState({});
   const [comments, setComments] = useState([]);
 
@@ -239,12 +240,18 @@ const ItemDetailsContent = () => {
   // --- Handlers ---
   const handleAddComment = async (e) => {
     e.preventDefault();
-    if (!newComment || !user) return;
+    if (!user) {
+      notification.info({ message: "Sign in to comment", description: "Please sign in to share your thoughts on this item." });
+      return;
+    }
+    const text = newComment.trim();
+    if (!text || postingComment) return;
+    setPostingComment(true);
     try {
       const token = await getToken();
       const res = await axios.post(
         `${API_URL}/api/customer/addComment`,
-        { itemId: item_id, comment: newComment, clerkId: user.id },
+        { itemId: item_id, comment: text, clerkId: user.id },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const newCommentData = {
@@ -254,15 +261,15 @@ const ItemDetailsContent = () => {
       };
       setComments((prev) => [...prev, newCommentData]);
       setNewComment("");
-      // router.push(window.location.pathname);
-      window.location.reload(true);
     } catch (err) {
       console.error(err);
       // ANTD FIX: Use the hook instance
       notification.error({
         message: "Comment Error",
-        description: "Failed to post your comment. Please try again.",
+        description: err?.response?.data?.message || "Failed to post your comment. Please try again.",
       });
+    } finally {
+      setPostingComment(false);
     }
   };
 
@@ -277,7 +284,6 @@ const ItemDetailsContent = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setComments((prev) => prev.filter((comment) => comment.id !== commentId));
-      router.push(window.location.pathname);
     } catch (err) {
       console.error(err);
       // ANTD FIX: Use the hook instance
@@ -291,6 +297,10 @@ const ItemDetailsContent = () => {
   const handleAddRating = async (e) => {
     e.preventDefault();
     if (!user) return;
+    if (!newRating) {
+      notification.info({ message: "Pick a rating", description: "Select 1 to 5 stars before submitting." });
+      return;
+    }
     // Coerce to integer in 1..5 to match backend DB smallint constraint
     const ratingInt = Math.max(1, Math.min(5, Math.round(Number(newRating || 0))));
     try {
@@ -314,7 +324,7 @@ const ItemDetailsContent = () => {
       // ANTD FIX: Use the hook instance
       notification.error({
         message: "Rating Error",
-        description: "Failed to submit your rating. Please try again.",
+        description: err?.response?.data?.message || "Failed to submit your rating. Please try again.",
       });
     }
   };
@@ -391,23 +401,23 @@ const ItemDetailsContent = () => {
   const renderStars = (rating) => {
     const filled = "★".repeat(Math.round(rating));
     const empty = "☆".repeat(5 - Math.round(rating));
-    return <span className="text-[#F85B57] text-xl">{filled}{empty}</span>;
+    return <span className="text-[var(--highlight)] text-xl tracking-wide" aria-label={`${Math.round(rating)} out of 5 stars`}>{filled}{empty}</span>;
   };
 
   const listVariants = {
     hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.1 } },
+    show: { opacity: 1, transition: { staggerChildren: 0.03 } },
   };
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 },
+    hidden: { opacity: 0, y: 8 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.26, ease: [0.05, 0.7, 0.1, 1] } },
   };
 
   if (isLoading || !isLoaded) {
     return (
-      <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 py-12">
-        <div className="max-w-6xl mx-auto space-y-16 animate-pulse">
+      <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 py-12">
+        <div className="max-w-6xl mx-auto space-y-16 motion-safe:animate-pulse">
           <div className="grid lg:grid-cols-2 gap-12 items-start">
             <div className="w-full rounded-2xl overflow-hidden">
               <div className="w-full aspect-[4/3] md:aspect-video bg-[var(--muted)] rounded-2xl" />
@@ -424,7 +434,7 @@ const ItemDetailsContent = () => {
               <div className="h-10 w-32 bg-[var(--muted)] rounded" />
             </div>
           </div>
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-sm border border-[var(--border)]">
+          <div className="card p-6">
             <div className="h-6 w-40 bg-[var(--muted)] rounded" />
             <div className="h-4 w-1/2 bg-[var(--muted)] rounded mt-3" />
           </div>
@@ -432,7 +442,7 @@ const ItemDetailsContent = () => {
             <div className="h-8 w-48 bg-[var(--muted)] rounded mb-6" />
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+                <div key={i} className="card overflow-hidden">
                   <div className="aspect-[4/3] bg-[var(--muted)]" />
                   <div className="p-4 space-y-3">
                     <div className="h-5 w-2/3 bg-[var(--muted)] rounded" />
@@ -449,7 +459,7 @@ const ItemDetailsContent = () => {
 
   return (
     <>
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 py-12 relative">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 py-12 relative">
       <div className="max-w-6xl mx-auto z-10 relative space-y-16">
         {/* ITEM INFO */}
         <div className="grid lg:grid-cols-2 gap-12 items-start">
@@ -458,7 +468,7 @@ const ItemDetailsContent = () => {
             initial={{ opacity: 0, x: -50 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5 }}
-            className="w-full rounded-2xl shadow-xl overflow-hidden" // Responsive: Removed fixed height
+            className="w-full rounded-2xl border border-[var(--border)] shadow-md overflow-hidden" // Responsive: Removed fixed height
           >
             {item.images?.length > 0 ? (
               <Slider {...sliderSettings}>
@@ -489,15 +499,16 @@ const ItemDetailsContent = () => {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="flex flex-col space-y-5"
           >
-            <h1 className="font-extrabold text-4xl sm:text-5xl tracking-tight">{item.name}</h1>
+            <h1 className="font-display font-semibold text-4xl sm:text-5xl leading-[1.08] tracking-[-0.015em]">{item.name}</h1>
             <div className="mt-3">
               <button
                 type="button"
                 disabled={wlLoading}
                 onClick={toggleWishlist}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60"
+                aria-pressed={inWishlist}
+                className="chip h-10 px-4 text-sm font-medium"
               >
-                <Heart className={inWishlist ? "text-red-500" : ""} fill={inWishlist ? "currentColor" : "none"} size={18} />
+                <Heart className={inWishlist ? "text-[var(--destructive)]" : ""} fill={inWishlist ? "currentColor" : "none"} size={18} />
                 <span>{inWishlist ? "Wishlisted" : "Add to Wishlist"}</span>
               </button>
             </div>
@@ -511,13 +522,13 @@ const ItemDetailsContent = () => {
 
             <div className="flex flex-wrap gap-2">
               {item.category?.map((cat, i) => (
-                <span key={i} className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
+                <span key={i} className="badge badge-muted">
                   {cat}
                 </span>
               ))}
             </div>
 
-            <p className="text-4xl font-bold text-[var(--primary)]">₹{item.price}</p>
+            <p className="text-4xl font-semibold tabular-nums text-[var(--foreground)]">₹{item.price}</p>
 
             {/* Responsive: Updated button group */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 pt-4">
@@ -527,12 +538,12 @@ const ItemDetailsContent = () => {
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
-                  className="h-9 w-9 rounded-lg bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] hover:bg-[var(--muted)]/60 grid place-items-center select-none transition-colors"
+                  className="h-11 w-11 rounded-[var(--radius-md)] bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--input)] hover:bg-[var(--accent)] grid place-items-center select-none transition-colors duration-150"
                 >
                   −
                 </button>
                 <div
-                  className="min-w-12 px-3 h-9 rounded-lg bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] grid place-items-center text-base font-semibold"
+                  className="min-w-12 px-3 h-11 rounded-[var(--radius-md)] bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] grid place-items-center text-base font-semibold tabular-nums"
                   aria-live="polite"
                 >
                   {quantity}
@@ -541,7 +552,7 @@ const ItemDetailsContent = () => {
                   type="button"
                   onClick={() => setQuantity((q) => (item?.quantity ? Math.min(q + 1, item.quantity) : q + 1))}
                   aria-label="Increase quantity"
-                  className="h-9 w-9 rounded-lg bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] hover:bg-[var(--muted)]/60 grid place-items-center select-none transition-colors"
+                  className="h-11 w-11 rounded-[var(--radius-md)] bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--input)] hover:bg-[var(--accent)] grid place-items-center select-none transition-colors duration-150"
                 >
                   +
                 </button>
@@ -549,9 +560,8 @@ const ItemDetailsContent = () => {
               {/* Add to Cart Button */}
               <motion.button
                 onClick={handleAddToCart}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="w-full sm:w-auto sm:flex-1 bg-[var(--primary)] text-[var(--primary-foreground)] px-6 py-3 rounded-lg font-bold text-lg shadow-sm hover:opacity-90 transition-opacity"
+                whileTap={{ scale: 0.98 }}
+                className="btn btn-lg btn-primary w-full sm:w-auto sm:flex-1"
               >
                 Add to Cart
               </motion.button>
@@ -561,8 +571,8 @@ const ItemDetailsContent = () => {
 
         {/* SHOP DETAILS */}
         {(shopLoading || shop) && (
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-sm border border-[var(--border)]">
-            <h2 className="font-extrabold text-3xl sm:text-4xl tracking-tight mb-4">Shop Details</h2>
+          <div className="card p-6">
+            <h2 className="font-display font-semibold text-2xl sm:text-3xl tracking-tight mb-4">Shop Details</h2>
             {shopLoading ? (
               <p className="text-[var(--muted-foreground)]">Loading shop info…</p>
             ) : shop ? (
@@ -583,11 +593,11 @@ const ItemDetailsContent = () => {
 
         {/* SIMILAR ITEMS (moved above comments) */}
         <div>
-          <h2 className="font-extrabold text-3xl sm:text-4xl tracking-tight mb-8">Similar Items</h2>
+          <h2 className="font-display font-semibold text-2xl sm:text-3xl tracking-tight mb-6">Similar Items</h2>
           <motion.div initial="hidden" animate="show" variants={listVariants} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {similarItems.length > 0 ? (
               similarItems.map((it) => (
-                <motion.div key={it.id} variants={itemVariants} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+                <motion.div key={it.id} variants={itemVariants} className="card card-interactive overflow-hidden">
                   <Link href={`/customer/getShops/${it.shop_id}/item/${it.id}`} className="block">
                     <div className="aspect-[4/3] bg-[var(--muted)]">
                       <img src={it.images?.[0]?.url || "/placeholder.png"} alt={it.name} className="w-full h-full object-cover" />
@@ -596,16 +606,16 @@ const ItemDetailsContent = () => {
                       <div className="mt-1 flex flex-wrap gap-2 min-h-[28px]">
                         {Array.isArray(it.category) ? (
                           it.category.map((cat, i) => (
-                            <span key={i} className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{cat}</span>
+                            <span key={i} className="badge badge-muted">{cat}</span>
                           ))
                         ) : (
                           it.category ? (
-                            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{it.category}</span>
+                            <span className="badge badge-muted">{it.category}</span>
                           ) : null
                         )}
                       </div>
-                      <h3 className="font-bold text-lg mt-2 truncate">{it.name}</h3>
-                      <p className="text-2xl font-bold text-[var(--primary)] mt-1">₹{it.price}</p>
+                      <h3 className="font-semibold text-[1.0625rem] mt-2 truncate">{it.name}</h3>
+                      <p className="text-lg font-semibold tabular-nums text-[var(--foreground)] mt-1">₹{it.price}</p>
                     </div>
                   </Link>
                 </motion.div>
@@ -621,14 +631,14 @@ const ItemDetailsContent = () => {
         {/* RATING & COMMENT */}
         <div className="grid md:grid-cols-2 gap-8">
           {/* Rating Form */}
-          <motion.div initial="hidden" animate="show" variants={itemVariants} className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-sm border border-[var(--border)]">
+          <motion.div initial="hidden" animate="show" variants={itemVariants} className="card p-6">
             <h3 className="text-xl font-semibold mb-4">Rate this Product</h3>
             {myRating != null && !editingRating && canRate ? (
               // Responsive: Stack on mobile
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <span className="text-[var(--muted-foreground)]">Your rating:</span>
-                  <span className="text-xl text-[var(--primary)]">
+                  <span className="text-xl text-[var(--highlight)]" aria-label={`${myRating} out of 5 stars`}>
                     {"★".repeat(myRating)}
                     {"☆".repeat(5 - myRating)}
                   </span>
@@ -639,7 +649,7 @@ const ItemDetailsContent = () => {
                     setEditingRating(true);
                     setNewRating(myRating);
                   }}
-                  className="px-4 py-2 rounded-lg bg-[var(--muted)] text-[var(--muted-foreground)] hover:opacity-90 transition"
+                  className="btn btn-secondary"
                 >
                   Update Rating
                 </button>
@@ -653,14 +663,16 @@ const ItemDetailsContent = () => {
                       key={n}
                       type="button"
                       onClick={() => canRate && setNewRating(n)}
-                      className={`text-2xl ${n <= newRating ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"} hover:scale-110 transition`}
+                      disabled={!canRate}
+                      aria-pressed={n <= newRating}
+                      className={`grid h-10 w-10 place-items-center rounded-md text-2xl transition-colors duration-150 ${n <= newRating ? "text-[var(--highlight)]" : "text-[var(--border)]"} ${canRate ? "hover:bg-[var(--accent)] hover:text-[var(--highlight)]" : "cursor-not-allowed"}`}
                       aria-label={`Rate ${n} star`}
                       >
                       ★
                     </button>
                   ))}
                 </div>
-                <motion.button disabled={!canRate} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} type="submit" className={`px-6 py-2 rounded-lg font-semibold transition ${canRate ? "bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90" : "bg-[var(--muted)] text-[var(--muted-foreground)] cursor-not-allowed"}`}>
+                <motion.button disabled={!canRate} whileTap={canRate ? { scale: 0.98 } : undefined} type="submit" className="btn btn-primary">
                   {myRating != null ? "Update" : "Submit"}
                 </motion.button>
               </form>
@@ -671,7 +683,7 @@ const ItemDetailsContent = () => {
           </motion.div>
 
           {/* Comment Form */}
-          <motion.div initial="hidden" animate="show" variants={itemVariants} className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-sm border border-[var(--border)]">
+          <motion.div initial="hidden" animate="show" variants={itemVariants} className="card p-6">
             <h3 className="text-xl font-semibold mb-4">Share your Thoughts</h3>
             <form onSubmit={handleAddComment} className="flex flex-col gap-4">
               <textarea
@@ -679,10 +691,11 @@ const ItemDetailsContent = () => {
                 onChange={(e) => setNewComment(e.target.value)}
                 rows={3}
                 placeholder="Write your review here..."
-                className="w-full border border-[var(--border)] rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/40 bg-[var(--popover)] text-[var(--popover-foreground)]"
+                className="input w-full h-auto min-h-28 p-3"
               />
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} type="submit" className="bg-[var(--primary)] text-[var(--primary-foreground)] px-6 py-2 rounded-lg font-semibold self-start hover.opacity-90 transition">
-                Post Comment
+              <motion.button whileTap={{ scale: 0.98 }} type="submit" disabled={postingComment || (!!user && !newComment.trim())} className="btn btn-primary self-start">
+                {postingComment ? <span className="spinner" aria-hidden="true" /> : null}
+                {postingComment ? "Posting…" : user ? "Post Comment" : "Sign in to comment"}
               </motion.button>
             </form>
           </motion.div>
@@ -690,25 +703,27 @@ const ItemDetailsContent = () => {
 
         {/* CUSTOMER REVIEWS */}
         <div>
-          <h2 className="font-extrabold text-3xl sm:text-4xl tracking-tight mb-8">Customer Reviews</h2>
+          <h2 className="font-display font-semibold text-2xl sm:text-3xl tracking-tight mb-6">Customer Reviews</h2>
           <motion.div initial="hidden" animate="show" variants={listVariants} className="space-y-6">
             <AnimatePresence>
               {comments.length > 0 ? (
                 comments.map((c, idx) => (
-                  <motion.div key={c.id ? `comment-${c.id}` : `comment-idx-${idx}`} variants={itemVariants} exit={{ opacity: 0, x: -50 }} className="bg-[var(--card)] text-[var(--card-foreground)] p-5 rounded-2xl shadow-sm border border-[var(--border)] relative">
+                  <motion.div key={c.id ? `comment-${c.id}` : `comment-idx-${idx}`} variants={itemVariants} initial="hidden" animate="show" exit={{ opacity: 0, x: -50 }} className="card p-5 relative">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-4">
                         <Avatar>
                           <AvatarImage src={c.imageUrl} referrerPolicy="no-referrer" />
                           <AvatarFallback>{c.username?.charAt(0) || "A"}</AvatarFallback>
                         </Avatar>
-                        <span className="font-bold text-lg">{c.username || "Anonymous"}</span>
+                        <span className="font-semibold text-base">{c.username || "Anonymous"}</span>
                       </div>
                       {/* Delete Button */}
                       {userId === c.user_id && (
                         <button
                           onClick={() => handleDeleteComment(c.id)}
-                          className="flex items-center gap-1 px-3 py-1 bg-[color-mix(in_oklab,var(--destructive),white_85%)] text-[var(--destructive)] hover:opacity-90 font-semibold text-sm rounded-md shadow-sm transition-all"
+                          aria-label="Delete comment"
+                          title="Delete comment"
+                          className="btn btn-sm btn-destructive-soft"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -731,71 +746,12 @@ const ItemDetailsContent = () => {
     </div>
 
     {/* Shop Conflict Modal — rendered via portal so it sits at document root */}
-    {mounted && shopConflictModal && ReactDOM.createPortal(
-      <div
-        style={{
-          position: 'fixed', inset: 0, zIndex: 99999,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)',
-        }}
-        onClick={(e) => { if (e.target === e.currentTarget) setShopConflictModal(false); }}
-      >
-        <div style={{
-          background: 'var(--card)', color: 'var(--card-foreground)',
-          border: '1px solid var(--border)', borderRadius: '1rem',
-          padding: '2rem', maxWidth: '420px', width: '90vw',
-          boxShadow: '0 25px 60px rgba(0,0,0,0.4)',
-          display: 'flex', flexDirection: 'column', gap: '1.25rem',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{
-              width: '2.75rem', height: '2.75rem', borderRadius: '50%',
-              background: 'color-mix(in oklab, #ef4444 20%, var(--card))',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-            }}>
-              <svg width="22" height="22" fill="none" stroke="#ef4444" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-            </div>
-            <div>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>Different Shop Detected</h2>
-              <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', margin: '0.25rem 0 0' }}>Your cart has items from another shop.</p>
-            </div>
-          </div>
-          <p style={{ fontSize: '0.9rem', color: 'var(--muted-foreground)', lineHeight: 1.6, margin: 0 }}>
-            You can only order from one shop at a time. Clear your cart and add this item, or keep your current cart.
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-            <button
-              disabled={clearCartBusy}
-              onClick={handleClearCartAndAdd}
-              style={{
-                padding: '0.75rem 1rem', borderRadius: '0.625rem', border: 'none',
-                cursor: clearCartBusy ? 'not-allowed' : 'pointer',
-                background: '#ef4444', color: '#fff', fontWeight: 700, fontSize: '0.95rem',
-                opacity: clearCartBusy ? 0.7 : 1, transition: 'opacity 0.15s',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-              }}
-            >
-              {clearCartBusy ? 'Clearing…' : '🗑️  Clear Cart & Add'}
-            </button>
-            <button
-              disabled={clearCartBusy}
-              onClick={() => setShopConflictModal(false)}
-              style={{
-                padding: '0.75rem 1rem', borderRadius: '0.625rem',
-                border: '1px solid var(--border)', cursor: 'pointer',
-                background: 'var(--muted)', color: 'var(--muted-foreground)',
-                fontWeight: 600, fontSize: '0.95rem',
-              }}
-            >
-              Keep Cart
-            </button>
-          </div>
-        </div>
-      </div>,
-      document.body
-    )}
+    <ShopConflictModal
+      open={mounted && shopConflictModal}
+      busy={clearCartBusy}
+      onConfirm={handleClearCartAndAdd}
+      onCancel={() => setShopConflictModal(false)}
+    />
     </>
   );
 };

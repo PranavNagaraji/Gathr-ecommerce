@@ -5,8 +5,9 @@ import { useParams, useRouter } from "next/navigation"
 import { useUser, useAuth } from "@clerk/nextjs"
 import axios from "axios"
 // 🔹 Import AntD components
-import { Select, Input, ConfigProvider, theme, Spin } from "antd"
-import { useTheme } from "@/components/theme/ThemeProvider"
+import { Select, Input, Spin } from "antd"
+import AntdTheme from '@/components/theme/AntdTheme';
+import useModalA11y from '@/components/ui/useModalA11y';
 import toast from 'react-hot-toast';
 
 export default function EditItemPage() {
@@ -15,7 +16,6 @@ export default function EditItemPage() {
   const { user } = useUser()
   const { getToken, isLoaded, isSignedIn } = useAuth()
   const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL
-  const { theme: currentTheme } = useTheme()
 
   const categoryOptions = [
     "Fruits", "Vegetables", "Dairy", "Bakery", "Beverages",
@@ -79,6 +79,7 @@ export default function EditItemPage() {
       document.body.style.overflow = "";
     };
   }, [showAiTitleModal]);
+  const aiTitleModalRef = useModalA11y(showAiTitleModal, () => setShowAiTitleModal(false), { lockScroll: false });
 
   const [isDuplicateTitle, setIsDuplicateTitle] = useState(false);
 
@@ -383,7 +384,7 @@ export default function EditItemPage() {
 
   if (!mounted) return (
     <div className="min-h-screen p-4 md:p-8 bg-[var(--background)] text-[var(--foreground)]">
-      <div className="max-w-7xl mx-auto animate-pulse">
+      <div className="max-w-7xl mx-auto motion-safe:animate-pulse">
         <div className="h-10 w-48 bg-[var(--muted)] rounded mb-8" />
         <div className="grid grid-cols-1 md:grid-cols-5 gap-12">
           <div className="md:col-span-2 md:order-last">
@@ -416,8 +417,8 @@ export default function EditItemPage() {
     return (
       <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-full border-4 border-[var(--primary)] border-t-transparent animate-spin" />
-          <p className="text-[var(--muted-foreground)] text-sm animate-pulse">Checking shop...</p>
+          <div className="spinner spinner-lg text-[var(--primary)]" role="status" aria-label="Loading" />
+          <p className="text-[var(--muted-foreground)] text-sm">Checking shop...</p>
         </div>
       </div>
     );
@@ -429,7 +430,7 @@ export default function EditItemPage() {
   if (loading) return (
     <>
       <div className="min-h-screen p-4 md:p-8 bg-[var(--background)] text-[var(--foreground)]">
-        <div className="max-w-7xl mx-auto animate-pulse">
+        <div className="max-w-7xl mx-auto motion-safe:animate-pulse">
           <div className="h-10 w-48 bg-[var(--muted)] rounded mb-8" />
           <div className="grid grid-cols-1 md:grid-cols-5 gap-12">
             <div className="md:col-span-2 md:order-last">
@@ -460,47 +461,16 @@ export default function EditItemPage() {
   )
 
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: currentTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: {
-          colorPrimary: 'var(--primary)',
-          colorBgBase: 'var(--background)',
-          colorBgContainer: 'var(--card)',
-          colorBorder: 'var(--border)',
-          colorText: 'var(--foreground)',
-        },
-        components: {
-          Select: {
-            colorBgContainer: 'var(--card)',
-            colorBgElevated: 'var(--popover)',
-            colorText: 'var(--foreground)',
-            colorTextPlaceholder: 'var(--muted-foreground)',
-            colorBorder: 'var(--border)',
-            optionSelectedBg: 'var(--accent)',
-            optionSelectedColor: 'var(--accent-foreground)',
-            optionActiveBg: 'var(--muted)',
-            controlItemBgHover: 'var(--muted)',
-            controlHeight: 48,
-          },
-          Input: {
-            colorBgContainer: 'var(--card)',
-            colorText: 'var(--foreground)',
-            colorBorder: 'var(--border)',
-            controlHeight: 48,
-          },
-        }
-      }}
-    >
+    <AntdTheme>
       <div className="min-h-screen p-4 md:p-8 bg-[var(--background)] text-[var(--foreground)]">
         <div className="max-w-7xl mx-auto">
-          <h1 className="text-4xl font-bold mb-8 text-[var(--foreground)]">Edit Item</h1>
+          <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight mb-8 text-[var(--foreground)]">Edit Item</h1>
 
           <div className="grid grid-cols-1 md:grid-cols-5 gap-12">
             {/* Images (right on desktop) */}
             <div className="md:col-span-2 md:order-last md:sticky md:top-8 h-fit">
               <label className="text-sm font-medium mb-2 block text-[var(--muted-foreground)]">Item Images</label>
-              <div className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+              <div className="card w-full overflow-hidden">
                 <div className="relative aspect-square w-full">
                   {formData.images && formData.images.length > 0 ? (
                     <img src={formData.images[activeIndex]?.url || formData.images[activeIndex]} alt={`image-${activeIndex}`} className="w-full h-full object-cover" />
@@ -509,8 +479,8 @@ export default function EditItemPage() {
                   )}
                   {formData.images && formData.images.length > 1 && (
                     <>
-                      <button type="button" onClick={goPrev} className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-[var(--popover)]/80 text-[var(--popover-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]/50 transition">‹</button>
-                      <button type="button" onClick={goNext} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-[var(--popover)]/80 text-[var(--popover-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]/50 transition">›</button>
+                      <button type="button" onClick={goPrev} className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-[var(--popover)]/80 text-[var(--popover-foreground)] border border-[var(--border)] hover:bg-[var(--accent)] shadow-sm transition-colors duration-150" aria-label="Previous image">‹</button>
+                      <button type="button" onClick={goNext} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-[var(--popover)]/80 text-[var(--popover-foreground)] border border-[var(--border)] hover:bg-[var(--accent)] shadow-sm transition-colors duration-150" aria-label="Next image">›</button>
                     </>
                   )}
                 </div>
@@ -523,42 +493,42 @@ export default function EditItemPage() {
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveIndex(i); } }}
                         role="button"
                         tabIndex={0}
-                        className={`relative aspect-square rounded-md overflow-hidden border cursor-pointer ${i === activeIndex ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}
+                        className={`relative aspect-square rounded-md overflow-hidden border cursor-pointer transition-colors duration-150 ${i === activeIndex ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]' : 'border-[var(--border)] hover:border-[var(--input)]'}`}
                         aria-label={`Select image ${i + 1}`}
                       >
                         <img src={img.url || img} alt={`thumb-${i}`} className="w-full h-full object-cover" />
-                        <button type="button" onClick={(e) => { e.stopPropagation(); handleRemoveImage(i) }} className="absolute -top-1 -right-1 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs" aria-label={`Remove image ${i + 1}`}>✕</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); handleRemoveImage(i) }} className="absolute top-1 right-1 bg-[var(--surface-inverse)]/80 hover:bg-[var(--destructive)] text-white rounded-full w-6 h-6 flex items-center justify-center text-[10px] transition-colors duration-150" aria-label={`Remove image ${i + 1}`}>✕</button>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
-              <label htmlFor="file-upload" className="mt-4 block w-full text-center py-3 px-4 rounded-lg bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] font-medium cursor-pointer transition-colors">Upload More Images</label>
+              <label htmlFor="file-upload" className="btn btn-outline btn-block mt-4 cursor-pointer">Upload More Images</label>
               <input id="file-upload" type="file" multiple accept="image/*" onChange={handleImageChange} className="hidden" />
             </div>
 
             {/* Details (left on desktop) */}
             <form onSubmit={handleSubmit} className="md:col-span-3 flex flex-col gap-8">
               <div>
-                <label className="text-sm font-medium text-[var(--muted-foreground)]">Item Name</label>
-                <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full bg-transparent border-b-2 border-[var(--border)] text-[var(--foreground)] text-lg p-2 focus:outline-none focus:ring-0 focus:border-[var(--primary)] transition-colors" placeholder="Enter item name" />
+                <label className="text-sm font-medium text-[var(--foreground)] mb-2 block">Item Name</label>
+                <input type="text" name="name" value={formData.name} onChange={handleChange} className="input w-full text-base" placeholder="Enter item name" />
                 {isDuplicateTitle && (
-                  <p className="text-amber-500 text-sm mt-1 animate-pulse">
+                  <p className="text-[var(--warning-soft-foreground)] text-sm mt-1">
                     ⚠️ A product with this title already exists.
                   </p>
                 )}
               </div>
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-sm font-medium text-[var(--muted-foreground)]">Description</label>
+                  <label className="text-sm font-medium text-[var(--foreground)]">Description</label>
                   <button
                     type="button"
                     onClick={handleGenerateAiClick}
                     disabled={aiLoading}
-                    className={`text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] flex items-center gap-1.5 font-medium transition-all ${
+                    className={`btn btn-sm btn-outline h-8 text-xs ${
                       aiLoading
-                        ? 'opacity-50 cursor-not-allowed bg-[var(--muted)]'
-                        : 'hover:bg-[var(--muted)] hover:text-[var(--foreground)]'
+                        ? 'opacity-50 cursor-not-allowed'
+                        : ''
                     }`}
                   >
                     <svg className="w-3.5 h-3.5 text-[var(--primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -567,38 +537,38 @@ export default function EditItemPage() {
                     {aiLoading ? 'Generating…' : 'Generate with AI'}
                   </button>
                 </div>
-                <textarea name="description" value={formData.description} onChange={handleChange} rows={4} className="w-full bg-transparent border-b-2 border-[var(--border)] text-[var(--foreground)] text-lg p-2 focus:outline-none focus:ring-0 focus:border-[var(--primary)] transition-colors" placeholder="Enter description" />
+                <textarea name="description" value={formData.description} onChange={handleChange} rows={4} className="input w-full h-auto min-h-28 py-3 text-base" placeholder="Enter description" />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div>
-                  <label className="text-sm font-medium text-[var(--muted-foreground)]">Quantity</label>
-                  <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} className="w-full bg-transparent border-b-2 border-[var(--border)] text-[var(--foreground)] text-lg p-2 focus:outline-none focus:ring-0 focus:border-[var(--primary)] transition-colors" placeholder="Enter quantity" />
+                  <label className="text-sm font-medium text-[var(--foreground)] mb-2 block">Quantity</label>
+                  <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} className="input w-full text-base" placeholder="Enter quantity" />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-[var(--muted-foreground)]">Price</label>
-                  <input type="number" name="price" min={1} value={formData.price} onChange={handleChange} className="w-full bg-transparent border-b-2 border-[var(--border)] text-[var(--foreground)] text-lg p-2 focus:outline-none focus:ring-0 focus:border-[var(--primary)] transition-colors" placeholder="Enter price" />
+                  <label className="text-sm font-medium text-[var(--foreground)] mb-2 block">Price</label>
+                  <input type="number" name="price" min={1} value={formData.price} onChange={handleChange} className="input w-full text-base" placeholder="Enter price" />
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-[var(--muted-foreground)] mb-2 block">Categories</label>
-                <Select mode="multiple" allowClear style={{ width: '100%' }} placeholder="Select categories" value={formData.category} onChange={handleCategorySelectChange} options={allCategoryOptions} size="large" styles={{ popup: { root: { background: 'var(--popover)', color: 'var(--popover-foreground)' } } }} />
+                <label className="text-sm font-medium text-[var(--foreground)] mb-2 block">Categories</label>
+                <Select mode="multiple" allowClear style={{ width: '100%' }} placeholder="Select categories" value={formData.category} onChange={handleCategorySelectChange} options={allCategoryOptions} size="large" classNames={{ popup: { root: 'gathr-antd-popup' } }} />
                 {formData.category.includes('Other') && (
                   <div className="mt-4">
-                    <label className="text-sm font-medium text-[var(--muted-foreground)]">New Category Name</label>
-                    <Input type="text" value={otherCategory} onChange={(e) => setOtherCategory(e.target.value)} onBlur={handleAddNewCategory} onKeyDown={handleAddNewCategory} className="w-full mt-2 bg-transparent !border-[var(--border)] text-[var(--foreground)] !text-lg p-2 focus:!border-[var(--primary)]" placeholder="Type new category and press Enter" size="large" />
+                    <label className="text-sm font-medium text-[var(--foreground)] mb-2 block">New Category Name</label>
+                    <Input type="text" value={otherCategory} onChange={(e) => setOtherCategory(e.target.value)} onBlur={handleAddNewCategory} onKeyDown={handleAddNewCategory} className="w-full mt-2" placeholder="Type new category and press Enter" size="large" />
                   </div>
                 )}
               </div>
-              <button type="submit" disabled={saving} className="w-full bg-[var(--primary)] hover:opacity-90 text-[var(--primary-foreground)] font-semibold py-3 rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-lg mt-4">{saving ? 'Updating...' : 'Update Item'}</button>
+              <button type="submit" disabled={saving} className="btn btn-lg btn-primary btn-block mt-4">{saving && <span className="spinner" aria-hidden="true" />}{saving ? 'Updating...' : 'Update Item'}</button>
             </form>
           </div>
         </div>
       </div>
 
       {showAiTitleModal && mounted && typeof window !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[20000] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm pointer-events-auto">
-          <div className="w-full max-w-sm bg-[var(--card)] text-[var(--card-foreground)] border border-[var(--border)] rounded-2xl shadow-2xl p-6 flex flex-col gap-4">
-            <h3 className="text-lg font-bold text-[var(--foreground)]">Generate Description</h3>
+        <div className="modal-backdrop flex items-center justify-center p-4 pointer-events-auto">
+          <div ref={aiTitleModalRef} role="dialog" aria-modal="true" aria-labelledby="ai-title-modal-title" tabIndex={-1} className="modal-panel w-full max-w-sm p-6 flex flex-col gap-4">
+            <h3 id="ai-title-modal-title" className="text-lg font-semibold text-[var(--foreground)]">Generate Description</h3>
             <p className="text-sm text-[var(--muted-foreground)]">
               Please enter a product title first to generate a description.
             </p>
@@ -607,13 +577,13 @@ export default function EditItemPage() {
               placeholder="Enter product title..."
               value={aiModalTitleInput}
               onChange={(e) => setAiModalTitleInput(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)] transition-all"
+              className="input w-full"
             />
             <div className="flex items-center justify-end gap-3 mt-2">
               <button
                 type="button"
                 onClick={() => setShowAiTitleModal(false)}
-                className="px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors"
+                className="btn btn-outline"
               >
                 Cancel
               </button>
@@ -627,7 +597,7 @@ export default function EditItemPage() {
                     generateDescription(title);
                   }
                 }}
-                className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="btn btn-primary"
               >
                 Generate
               </button>
@@ -636,6 +606,6 @@ export default function EditItemPage() {
         </div>,
         document.body
       )}
-    </ConfigProvider>
+    </AntdTheme>
   )
 }

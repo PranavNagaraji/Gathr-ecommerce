@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { motion } from "framer-motion";
+import { SPRING } from "@/components/motion/tokens";
 
 export default function AnimatedButton({
   as = "button",
@@ -10,7 +11,7 @@ export default function AnimatedButton({
   className = "",
   size = "md",
   rounded = "full",
-  variant = "black", // 🔹 DEFAULT to "black"
+  variant = "black", // default kept for compatibility (renders as the "ink" style)
   disabled = false,
   type = "button",
   ariaLabel,
@@ -19,33 +20,21 @@ export default function AnimatedButton({
 }) {
   const Comp = as === "a" ? "a" : "button";
 
-  const paddings = size === "sm"
-    ? "px-4 py-2 text-sm"
-    : size === "lg"
-      ? "px-8 py-3 text-lg"
-      : "px-6 py-2.5 text-base";
+  const sizes = size === "sm" ? "btn-sm" : size === "lg" ? "btn-lg" : "px-5";
 
-  const rounding = rounded === "full" ? "rounded-full" : "rounded-lg";
+  const rounding = rounded === "full" ? "rounded-full" : "rounded-[var(--radius-md)]";
 
+  // Variant names are unchanged; they map onto the shared .btn styles in globals.css.
   const variants = {
-    primary:
-      "bg-[var(--primary)] text-[var(--primary-foreground)]",
-    outline:
-      "bg-transparent text-[var(--foreground)] border border-[var(--border)]",
-    muted:
-      "bg-[var(--muted)] text-[var(--foreground)]",
-    // 🔹 NEW VARIANTS
-    black:
-      "bg-black text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200",
-    white:
-      "bg-white text-black border border-gray-300 hover:bg-gray-100 dark:bg-black dark:text-white dark:border-gray-700 dark:hover:bg-gray-800",
+    primary: "btn-primary",
+    outline: "btn-outline",
+    muted: "btn-secondary",
+    black: "btn-ink", // ink: foreground on background, flips with the theme
+    white: "btn-outline", // surface: card background with a control border
+    destructive: "btn-destructive-soft", // soft red for delete-style actions
   };
 
-  const base = `group relative inline-flex items-center justify-center ${paddings} ${rounding} ${
-    // Use the selected variant, which defaults to 'black'
-    variants[variant] || variants.black
-    }
-    font-semibold tracking-wide overflow-hidden transition-all duration-300 ${className}`;
+  const base = `btn ${sizes} ${rounding} ${variants[variant] || variants.black} ${className}`;
 
   const customStyles = {
     backgroundColor: bgColor,
@@ -54,9 +43,9 @@ export default function AnimatedButton({
 
   return (
     <motion.div
-      whileHover={{ scale: 1.07, boxShadow: "0 10px 30px rgba(0,0,0,0.2)" }}
-      whileTap={{ scale: 0.98 }}
-      transition={{ type: "spring", stiffness: 250 }}
+      whileHover={disabled ? undefined : { y: -1 }}
+      whileTap={disabled ? undefined : { scale: 0.98 }}
+      transition={SPRING.snappy}
       className="inline-block"
     >
       <Comp
@@ -64,12 +53,12 @@ export default function AnimatedButton({
         onClick={onClick}
         className={base}
         disabled={disabled}
+        aria-disabled={disabled || undefined}
         type={as === "button" ? type : undefined}
         aria-label={ariaLabel}
         style={customStyles}
       >
-        <span className="absolute inset-0 -translate-x-full group-hover:translate-x-0 transition-transform duration-500 ease-out bg-[var(--foreground)]/10 dark:bg-[var(--foreground)]/20" />
-        <span className="relative z-10">{children}</span>
+        {children}
       </Comp>
     </motion.div>
   );

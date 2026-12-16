@@ -25,7 +25,7 @@ export const getRecommendations = async (req, res) => {
     // Fetch recent orders for the user
     const { data: orders, error: ordersError } = await supabase
       .from('Orders')
-      .select('id, cart_id')
+      .select('id, cart_id, shop_id')
       .eq('customer_id', user.id)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -61,10 +61,11 @@ export const getRecommendations = async (req, res) => {
       }
     }
 
-    // Optional: Compute nearby shop IDs if lat/long provided (5km)
+    // Nearby shop IDs if lat/long provided. Same 11 km radius as the shop list (getLocalShops),
+    // otherwise a shop can be listed as nearby yet never appear in recommendations.
     let nearbyShopIds = [];
     if (lat != null && long != null && Number.isFinite(lat) && Number.isFinite(long)) {
-      const distanceKm = 5;
+      const distanceKm = 11;
       const latRad = lat * (Math.PI / 180);
       const deltaLat = distanceKm / 111;
       const deltaLong = distanceKm / (111 * Math.cos(latRad));
@@ -87,8 +88,14 @@ export const getRecommendations = async (req, res) => {
       nearbyShopIds = (shopsBox || []).map(s => s.id);
     }
 
+    // Without a location, recommend from shops the customer has ordered from before
+    const hasLocation = lat != null && long != null && Number.isFinite(lat) && Number.isFinite(long);
+    if (!hasLocation) {
+      nearbyShopIds = Array.from(new Set((orders || []).map(o => o.shop_id).filter(Boolean)));
+    }
+
     let candidates = [];
-    if (lat != null && long != null && Number.isFinite(lat) && Number.isFinite(long)) {
+    {
       if (nearbyShopIds && nearbyShopIds.length) {
         const { data, error } = await supabase
           .from('Items')
@@ -183,10 +190,10 @@ export const getSimilarItems = async (req, res) => {
 
     const categories = Array.isArray(item.category) ? item.category : [item.category].filter(Boolean);
     // Fetch candidates and filter in JS to avoid JSON operator issues
-    // Optional: build nearby shop ids (5km) if lat/long present
+    // Optional: nearby shop ids if lat/long present (11 km, matching the shop list)
     let nearbyShopIds = [];
     if (lat != null && long != null && Number.isFinite(lat) && Number.isFinite(long)) {
-      const distanceKm = 5;
+      const distanceKm = 11;
       const latRad = lat * (Math.PI / 180);
       const deltaLat = distanceKm / 111;
       const deltaLong = distanceKm / (111 * Math.cos(latRad));

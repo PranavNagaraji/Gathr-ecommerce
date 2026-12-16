@@ -23,7 +23,7 @@ export const getShopOwnerInfo = async (req, res) => {
     const { shopId } = req.params;
     const { data: shop, error: shopErr } = await supabase
       .from('Shops')
-      .select('id, owner_id, name, Location, address')
+      .select('id, owner_id, shop_name, Location, address, contact, mobile_no')
       .eq('id', shopId)
       .single();
     if (shopErr || !shop) return res.status(404).json({ message: 'Shop not found', error: shopErr });
@@ -39,13 +39,20 @@ export const getShopOwnerInfo = async (req, res) => {
     }
 
     return res.status(200).json({
-      shop: { id: shop.id, name: shop.name, Location: shop.Location, owner_address: owner?.address },
+      shop: { id: shop.id, name: shop.shop_name, address: shop.address, contact: shop.contact, mobile_no: shop.mobile_no, Location: shop.Location },
       owner: owner ? { id: owner.id, name: owner.first_name + ' ' + owner.last_name, email: owner.email } : null,
     });
   } catch (e) {
     return res.status(500).json({ message: 'Internal server error' });
   }
 }
+
+// Customer-facing shop data must not include the merchant's payout details
+const toPublicShop = (shop) => {
+  if (!shop) return shop;
+  const { account_no, upi_id, ...rest } = shop;
+  return rest;
+};
 
 export const getLocalShops = async (req, res) => {
   const { lat, long } = req.body;
@@ -94,9 +101,9 @@ export const getLocalShops = async (req, res) => {
       } catch { }
     }
     const filtered = (shops || []).filter(s => !bannedClerks.has(ownerIdToClerk.get(s.owner_id)));
-    return res.status(200).json({ shops: filtered });
+    return res.status(200).json({ shops: filtered.map(toPublicShop) });
   } catch {
-    return res.status(200).json({ shops: shops || [] });
+    return res.status(200).json({ shops: (shops || []).map(toPublicShop) });
   }
 }
 
@@ -160,6 +167,26 @@ export const searchLocalItems = async (req, res) => {
     const offset = (pageNum - 1) * limitNum;
 
     const term = String(q || '').trim();
+
+    // Redis unavailable: search the database directly so item search keeps working
+    if (!redisClient.isReady) {
+      let query = supabase
+        .from('Items')
+        .select('id, name, description, price, quantity, sold_qt, rating, category, shop_id, images', { count: 'exact' })
+        .in('shop_id', shopIds);
+      const safe = term.replace(/[%,()*\\]/g, ' ').trim();
+      if (safe) query = query.or(`name.ilike.%${safe}%,description.ilike.%${safe}%`);
+      const { data: rows, count, error: dbErr } = await query
+        .order('sold_qt', { ascending: false })
+        .range(offset, offset + limitNum - 1);
+      if (dbErr) throw dbErr;
+      const total = count || 0;
+      const totalPages = Math.max(Math.ceil(total / limitNum), 1);
+      return res.status(200).json({
+        items: rows || [], page: pageNum, limit: limitNum, total, totalPages,
+        hasPrev: pageNum > 1, hasNext: pageNum < totalPages,
+      });
+    }
 
     // shop_id filter: @shop_id:[3 3] | @shop_id:[4 4] | ...
     const shopFilter = shopIds
@@ -386,7 +413,7 @@ export const getShopById = async (req, res) => {
     if (error || !shop) {
       return res.status(404).json({ message: 'Shop not found', error });
     }
-    return res.status(200).json({ shop });
+    return res.status(200).json({ shop: toPublicShop(shop) });
   } catch (e) {
     return res.status(500).json({ message: 'Internal server error' });
   }
@@ -442,7 +469,10 @@ export const fetchComments = async (req, res) => {
 
 export const addRating = async (req, res) => {
   try {
-    const { itemId, clerkId, rating } = req.body;
+    const { itemId, clerkId } = req.body;
+    const rating = Math.round(Number(req.body?.rating));
+    if (!itemId || !clerkId || !Number.isInteger(rating) || rating < 1 || rating > 5)
+      return res.status(400).json({ message: "Rating must be a whole number from 1 to 5" });
 
     // 🧩 1. Verify user
     const { data: user, error: userError } = await supabase
@@ -522,15 +552,16 @@ export const addRating = async (req, res) => {
         : 0;
 
     // 🧩 5. Update average rating in Items table
+    // Items.rating is a smallint column, so store the rounded average (a value like 4.5 is rejected).
     const { error: itemUpdateError } = await supabase
       .from('Items')
-      .update({ rating: avg })
+      .update({ rating: Math.round(avg) })
       .eq('id', itemId);
 
     if (itemUpdateError) throw itemUpdateError;
 
     // ✅ Done
-    return res.status(202).json({ message: "Rating updated successfully", average: avg });
+    return res.status(202).json({ message: "Rating updated successfully", average: Math.round(avg * 10) / 10 });
 
   } catch (err) {
     console.error("Error in addRating:", err);

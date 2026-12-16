@@ -44,43 +44,46 @@ export default function MerchantContactPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto min-h-screen bg-[var(--background)] text-[var(--foreground)] py-12">
-      <div className="rounded-3xl border border-[var(--border)] p-12 bg-[var(--card)] shadow-xl">
-        <h1 className="text-4xl font-bold mb-8">Contact Us</h1>
+      <div className="card rounded-2xl p-6 sm:p-10 shadow-md">
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mb-8">Contact Us</h1>
 
         <form className="grid gap-8 md:grid-cols-2" onSubmit={onSubmit}>
 
           <div className="flex flex-col gap-3">
-            <label className="text-sm font-medium">Name</label>
+            <label htmlFor="merchant-contact-name" className="text-sm font-medium">Name</label>
             <input
+              id="merchant-contact-name"
               value={name}
               suppressHydrationWarning={true}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="rounded-xl px-4 py-3 border border-[var(--border)] bg-[var(--background)] text-lg animate-none"
+              className="input w-full text-base"
             />
           </div>
 
           <div className="flex flex-col gap-3">
-            <label className="text-sm font-medium">Email</label>
+            <label htmlFor="merchant-contact-email" className="text-sm font-medium">Email</label>
             <input
+              id="merchant-contact-email"
               type="email"
               value={email}
               suppressHydrationWarning={true}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="rounded-xl px-4 py-3 border border-[var(--border)] bg-[var(--background)] text-lg animate-none"
+              className="input w-full text-base"
             />
           </div>
 
           <div className="md:col-span-2 flex flex-col gap-3">
-            <label className="text-sm font-medium">Message</label>
+            <label htmlFor="merchant-contact-message" className="text-sm font-medium">Message</label>
             <textarea
+              id="merchant-contact-message"
               rows={6}
               value={message}
               suppressHydrationWarning={true}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="How can we assist you?"
-              className="rounded-xl px-4 py-3 border border-[var(--border)] bg-[var(--background)] text-lg animate-none"
+              className="input w-full h-auto min-h-36 py-3 text-base"
             />
           </div>
 
@@ -89,14 +92,14 @@ export default function MerchantContactPage() {
               type="submit"
               disabled={submitting}
               suppressHydrationWarning={true}
-              className="px-8 py-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)]
-              font-semibold text-lg hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
+              className="btn btn-lg btn-primary"
             >
+              {submitting && <span className="spinner" aria-hidden="true" />}
               {submitting ? "Sending…" : "Send Message"}
             </button>
 
             {status && (
-              <p className="text-md text-[var(--muted-foreground)]">{status}</p>
+              <p role="status" className="text-base text-[var(--muted-foreground)]">{status}</p>
             )}
           </div>
         </form>

@@ -2,7 +2,6 @@
 import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
-import ReactDOM from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -11,6 +10,7 @@ import { FormControl, InputLabel, MenuItem, Select } from "@mui/material";
 
 import { Heart, Plus, Minus } from "lucide-react";
 import { toast } from "react-hot-toast";
+import ShopConflictModal from "@/components/ui/ShopConflictModal";
 
 function ShopItemsContent() {
   const { user } = useUser();
@@ -288,7 +288,7 @@ function ShopItemsContent() {
     show: {
       opacity: 1,
       transition: {
-        staggerChildren: 0.05,
+        staggerChildren: 0.03,
         when: "beforeChildren"
       }
     },
@@ -297,30 +297,15 @@ function ShopItemsContent() {
   const cardVariants = {
     hidden: {
       opacity: 0,
-      y: 20,
-      scale: 0.98
+      y: 8,
     },
     show: {
       opacity: 1,
       y: 0,
-      scale: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-        damping: 15,
-        mass: 0.5
-      }
-    },
-    hover: {
-      y: -4,
-      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-      transition: {
-        duration: 0.2,
-        ease: [0.4, 0, 0.2, 1]
-      }
+      transition: { duration: 0.26, ease: [0.05, 0.7, 0.1, 1] }
     },
     tap: {
-      scale: 0.98
+      scale: 0.99
     }
   };
 
@@ -424,10 +409,10 @@ function ShopItemsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-6 sm:px-10 lg:px-20 relative">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] px-4 sm:px-6 lg:px-8 pt-8 relative">
       {/* Header */}
       <div className="max-w-5xl mx-auto text-center mb-10">
-        <h1 className="font-extrabold text-4xl sm:text-5xl md:text-6xl leading-tight tracking-tight text-[var(--foreground)]">
+        <h1 className="font-display font-semibold text-4xl sm:text-5xl leading-[1.08] tracking-[-0.015em] text-[var(--foreground)]">
           Items in This Shop
         </h1>
         <p className="mt-4 text-[var(--muted-foreground)] text-base sm:text-lg max-w-2xl mx-auto">
@@ -444,9 +429,9 @@ function ShopItemsContent() {
               value={search}
               onChange={(e) => { setSearch(e.target.value); setSearchImageMode(false); setSearchEmptyMessage(''); }}
               placeholder="Search items by name or description..."
-              className="w-full px-5 py-3 pl-12 bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-sm placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 rounded-full transition-all duration-200"
+              className="input w-full h-12 pl-12 pr-24 rounded-full shadow-xs"
             />
-            <svg className="w-5 h-5 text-[var(--muted-foreground)] absolute left-4 top-1/2 transform -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <svg aria-hidden="true" className="w-5 h-5 text-[var(--muted-foreground)] absolute left-4 top-1/2 transform -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -454,21 +439,16 @@ function ShopItemsContent() {
                 type="button"
                 aria-label="Voice search"
                 onClick={() => startVoice((t) => setSearch(t), setSearchVoiceBusy)}
-                className={`relative overflow-visible p-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50 ${searchVoiceBusy ? 'ring-2 ring-[var(--primary)]/40' : ''}`}
+                aria-pressed={searchVoiceBusy}
+                className={`relative overflow-visible grid h-8 w-8 place-items-center rounded-full transition-colors duration-150 disabled:cursor-not-allowed ${searchVoiceBusy ? 'bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]'}`}
                 disabled={searchVoiceBusy}
               >
                 {searchVoiceBusy && (
                   <>
                     <motion.span
                       layoutId="shopitem-voice-pulse-1"
-                      className="pointer-events-none absolute -inset-2 rounded-full bg-[var(--primary)]/15"
-                      animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0.8, 0.5] }}
-                      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
-                    />
-                    <motion.span
-                      layoutId="shopitem-voice-pulse-2"
-                      className="pointer-events-none absolute -inset-3 rounded-full bg-[var(--primary)]/10"
-                      animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.6, 0.3] }}
+                      className="pointer-events-none absolute -inset-1 rounded-full ring-2 ring-[var(--destructive)]/40"
+                      animate={{ opacity: [0.35, 0.7, 0.35] }}
                       transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
                     />
                   </>
@@ -478,8 +458,6 @@ function ShopItemsContent() {
                   viewBox="0 0 24 24"
                   fill="currentColor"
                   className="w-4 h-4 relative"
-                  animate={searchVoiceBusy ? { y: [0, -1.5, 0] } : {}}
-                  transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
                 >
                   <path d="M12 14a3 3 0 003-3V7a3 3 0 10-6 0v4a3 3 0 003 3z" />
                   <path d="M19 11a7 7 0 11-14 0h2a5 5 0 1010 0h2z" />
@@ -487,7 +465,7 @@ function ShopItemsContent() {
                 </motion.svg>
               </button>
               <div className="relative">
-                <button type="button" aria-haspopup="menu" aria-expanded={searchAiOpen} onClick={() => setSearchAiOpen((o) => !o)} className="p-1 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50" disabled={searchAiBusy}>
+                <button type="button" aria-haspopup="menu" aria-expanded={searchAiOpen} onClick={() => setSearchAiOpen((o) => !o)} className="grid h-8 w-8 place-items-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed" disabled={searchAiBusy}>
                   {searchAiBusy ? (
                     <motion.span className="inline-block h-4 w-4 rounded-full border-2 border-[var(--primary)] border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} />
                   ) : (
@@ -495,7 +473,7 @@ function ShopItemsContent() {
                   )}
                 </button>
                 {searchAiOpen && (
-                  <div role="menu" className="absolute right-0 mt-2 w-48 rounded-md border border-[var(--border)] bg-[var(--popover)] text-[var(--popover-foreground)] shadow-2xl ring-1 ring-black/5 backdrop-blur-sm z-[10000]">
+                  <div role="menu" className="menu absolute right-0 mt-2 w-48 z-(--z-popover)">
                     <button type="button" className="w-full text-left px-3 py-2 hover:bg-[var(--muted)]/50" onClick={() => searchCameraRef.current && searchCameraRef.current.click()} disabled={searchAiBusy}>Use Camera</button>
                     <button type="button" className="w-full text-left px-3 py-2 hover:bg-[var(--muted)]/50" onClick={() => searchUploadRef.current && searchUploadRef.current.click()} disabled={searchAiBusy}>Upload Photo</button>
                   </div>
@@ -511,14 +489,15 @@ function ShopItemsContent() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-[var(--foreground)] shadow-sm transition duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 ${hasAppliedFilters ? 'border-[var(--primary)] bg-[var(--primary)]/10 hover:bg-[var(--primary)]/15' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:bg-[var(--background)]'}`}
+                aria-expanded={isFilterOpen}
+                className={`flex items-center gap-2 rounded-full border px-4 h-11 text-sm font-medium text-[var(--foreground)] shadow-xs transition-colors duration-150 ease-standard ${hasAppliedFilters ? 'border-[var(--primary)] bg-[var(--secondary)] hover:bg-[var(--secondary)]/70' : 'border-[var(--input)] bg-[var(--card)] hover:bg-[var(--accent)]'}`}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                 </svg>
                 <span>Filters</span>
                 {hasAppliedFilters ? (
-                  <span className="inline-flex items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="inline-flex items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] px-2 py-0.5 text-[10px] font-semibold transition-colors duration-150">
                     {appliedFilterCount}
                   </span>
                 ) : null}
@@ -529,8 +508,8 @@ function ShopItemsContent() {
             </div>
 
             <div className="w-full sm:w-48">
-              <FormControl fullWidth size="small" sx={{ minWidth: 170, borderRadius: '9999px', backgroundColor: 'var(--card)', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' }, '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--primary)' }, '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)' } }}>
-                <InputLabel id="sort-by-label" sx={{ color: 'var(--muted-foreground)' }}>Sort by</InputLabel>
+              <FormControl fullWidth size="small" sx={{ minWidth: 170, borderRadius: '9999px', backgroundColor: 'var(--card)', '& .MuiOutlinedInput-root': { minHeight: 44, fontFamily: 'inherit' }, '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--input)' }, '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--muted-foreground)' }, '& .Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ring)', borderWidth: 2 }, '& .MuiSvgIcon-root': { color: 'var(--muted-foreground)' } }}>
+                <InputLabel id="sort-by-label" sx={{ color: 'var(--muted-foreground)', fontFamily: 'inherit', '&.Mui-focused': { color: 'var(--primary)' } }}>Sort by</InputLabel>
                 <Select
                   labelId="sort-by-label"
                   id="sort-by"
@@ -544,15 +523,18 @@ function ShopItemsContent() {
                   MenuProps={{
                     PaperProps: {
                       sx: {
-                        backgroundColor: 'var(--card)',
-                        color: 'var(--foreground)',
+                        backgroundColor: 'var(--popover)',
+                        color: 'var(--popover-foreground)',
                         border: '1px solid var(--border)',
+                        borderRadius: '12px',
+                        boxShadow: 'var(--elev-3)',
+                        marginTop: '4px',
                       },
                     },
                   }}
                 >
                   {sortOptions.map((option) => (
-                    <MenuItem key={option.value} value={option.value} sx={{ color: 'var(--foreground)' }}>
+                    <MenuItem key={option.value} value={option.value} sx={{ color: 'var(--foreground)', fontFamily: 'inherit', fontSize: '0.875rem', '&:hover': { backgroundColor: 'var(--accent)' }, '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: 'var(--secondary)', color: 'var(--secondary-foreground)' } }}>
                       {option.label}
                     </MenuItem>
                   ))}
@@ -569,8 +551,8 @@ function ShopItemsContent() {
                 initial={{ opacity: 0, y: -8, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className={`bg-[var(--card)] rounded-xl p-6 shadow-sm overflow-hidden ${hasAppliedFilters ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]/10' : 'border border-[var(--border)]'}`}
+                transition={{ duration: 0.18, ease: [0.05, 0.7, 0.1, 1] }}
+                className={`card rounded-xl p-6 overflow-hidden ${hasAppliedFilters ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]/15' : ''}`}
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* Category Filter (multi-select) */}
@@ -590,7 +572,8 @@ function ShopItemsContent() {
                                 return { ...prev, categories: Array.from(set) };
                               });
                             }}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)] border-[var(--border)] hover:bg-[var(--muted)]/70'}`}
+                            aria-pressed={active}
+                            className={`chip text-xs font-semibold ${active ? 'chip-active' : ''}`}
                           >
                             {cat}
                           </button>
@@ -605,23 +588,23 @@ function ShopItemsContent() {
                     <style>{`
                       .dual-range-slider {
                         position: relative;
-                        height: 6px;
+                        height: 4px;
                         background: var(--muted);
-                        border-radius: 3px;
-                        margin: 0.75rem 0 1.5rem;
+                        border-radius: 9999px;
+                        margin: 0.875rem 0 1.5rem;
                       }
                       .dual-range-slider-fill {
                         position: absolute;
                         height: 100%;
                         background: var(--primary);
-                        border-radius: 3px;
+                        border-radius: 9999px;
                         pointer-events: none;
                         top: 0;
                       }
                       .dual-range-slider input[type='range'] {
                         position: absolute;
                         width: 100%;
-                        height: 6px;
+                        height: 4px;
                         top: 0;
                         background: none;
                         pointer-events: none;
@@ -629,55 +612,58 @@ function ShopItemsContent() {
                         appearance: none;
                         z-index: 5;
                       }
+                      .dual-range-slider input[type='range']:focus {
+                        outline: none;
+                      }
+                      /* Thumb: calm ring on hover, stronger ring while dragging, focus ring for keyboard */
                       .dual-range-slider input[type='range']::-webkit-slider-thumb {
                         -webkit-appearance: none;
                         appearance: none;
                         width: 20px;
                         height: 20px;
+                        margin-top: -8px;
                         border-radius: 50%;
-                        background: var(--primary);
+                        background: var(--card);
+                        border: 2px solid var(--primary);
                         cursor: grab;
                         pointer-events: auto;
-                        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                        border: 3px solid var(--card);
-                        transition: all 0.2s ease;
+                        box-shadow: var(--elev-1);
+                        transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
+                      }
+                      .dual-range-slider input[type='range']::-webkit-slider-runnable-track {
+                        height: 4px;
+                        background: transparent;
                       }
                       .dual-range-slider input[type='range']::-webkit-slider-thumb:hover {
-                        box-shadow: 0 0 12px var(--primary), 0 2px 6px rgba(0,0,0,0.3), inset 0 0 0 1px var(--primary);
-                        transform: scale(1.1);
-                        cursor: grab;
+                        box-shadow: var(--elev-1), 0 0 0 6px color-mix(in oklab, var(--primary) 15%, transparent);
                       }
                       .dual-range-slider input[type='range']::-webkit-slider-thumb:active {
                         cursor: grabbing;
+                        box-shadow: var(--elev-1), 0 0 0 8px color-mix(in oklab, var(--primary) 22%, transparent);
                       }
-                      .dual-range-slider input[type='range']:focus {
-                        outline: none;
+                      .dual-range-slider input[type='range']:focus-visible::-webkit-slider-thumb {
+                        box-shadow: 0 0 0 3px var(--background), 0 0 0 5px var(--ring);
                       }
-                      .dual-range-slider input[type='range']:focus::-webkit-slider-thumb {
-                        box-shadow: 0 0 16px var(--primary), 0 2px 6px rgba(0,0,0,0.3), inset 0 0 0 2px var(--primary);
-                        transform: scale(1.15);
-                      }
-                      .dual-range-slider input[type='range']::-moz-slider-thumb {
-                        width: 20px;
-                        height: 20px;
+                      .dual-range-slider input[type='range']::-moz-range-thumb {
+                        width: 16px;
+                        height: 16px;
                         border-radius: 50%;
-                        background: var(--primary);
+                        background: var(--card);
+                        border: 2px solid var(--primary);
                         cursor: grab;
-                        border: 3px solid var(--card);
-                        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                        transition: all 0.2s ease;
+                        pointer-events: auto;
+                        box-shadow: var(--elev-1);
+                        transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
                       }
-                      .dual-range-slider input[type='range']::-moz-slider-thumb:hover {
-                        box-shadow: 0 0 12px var(--primary), 0 2px 6px rgba(0,0,0,0.3), inset 0 0 0 1px var(--primary);
-                        transform: scale(1.1);
-                        cursor: grab;
+                      .dual-range-slider input[type='range']::-moz-range-thumb:hover {
+                        box-shadow: var(--elev-1), 0 0 0 6px color-mix(in oklab, var(--primary) 15%, transparent);
                       }
-                      .dual-range-slider input[type='range']::-moz-slider-thumb:active {
+                      .dual-range-slider input[type='range']::-moz-range-thumb:active {
                         cursor: grabbing;
+                        box-shadow: var(--elev-1), 0 0 0 8px color-mix(in oklab, var(--primary) 22%, transparent);
                       }
-                      .dual-range-slider input[type='range']:focus::-moz-slider-thumb {
-                        box-shadow: 0 0 16px var(--primary), 0 2px 6px rgba(0,0,0,0.3), inset 0 0 0 2px var(--primary);
-                        transform: scale(1.15);
+                      .dual-range-slider input[type='range']:focus-visible::-moz-range-thumb {
+                        box-shadow: 0 0 0 3px var(--background), 0 0 0 5px var(--ring);
                       }
                       .dual-range-slider input[type='range']::-moz-range-track,
                       .dual-range-slider input[type='range']::-moz-range-progress {
@@ -748,7 +734,7 @@ function ShopItemsContent() {
                           inputMode="numeric"
                           step={1000}
                           onKeyDown={(e) => { if (["e", "E", "+", "-", "."].includes(e.key)) e.preventDefault(); }}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+                          className="input w-full h-10 text-sm tabular-nums"
                         />
                       </div>
                       <div>
@@ -765,7 +751,7 @@ function ShopItemsContent() {
                           inputMode="numeric"
                           step={1000}
                           onKeyDown={(e) => { if (["e", "E", "+", "-", "."].includes(e.key)) e.preventDefault(); }}
-                          className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+                          className="input w-full h-10 text-sm tabular-nums"
                         />
                       </div>
                     </div>
@@ -783,7 +769,7 @@ function ShopItemsContent() {
                             name="rating"
                             checked={filters.rating === rating}
                             onChange={() => setFilters({ ...filters, rating })}
-                            className="h-4 w-4 text-[var(--primary)] focus:ring-[var(--primary)] border-[var(--border)]"
+                            className="h-4 w-4 accent-[var(--primary)]"
                           />
                           <label htmlFor={`rating-${rating}`} className="ml-2 flex items-center cursor-pointer">
                             {rating === 0 ? (
@@ -793,7 +779,7 @@ function ShopItemsContent() {
                                 {[...Array(5)].map((_, i) => (
                                   <svg
                                     key={i}
-                                    className={`w-4 h-4 ${i < rating ? 'text-yellow-400' : 'text-[var(--muted-foreground)]'}`}
+                                    className={`w-4 h-4 ${i < rating ? 'text-[var(--highlight)]' : 'text-[var(--border)]'}`}
                                     fill="currentColor"
                                     viewBox="0 0 20 20"
                                     xmlns="http://www.w3.org/2000/svg"
@@ -823,7 +809,7 @@ function ShopItemsContent() {
                       setSearchEmptyMessage('');
                       setIsFilterOpen(false);
                     }}
-                    className="px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] border border-[var(--border)] rounded-full hover:bg-[var(--muted)]/60 transition-colors"
+                    className="btn btn-outline rounded-full"
                   >
                     Reset Filters
                   </button>
@@ -833,7 +819,7 @@ function ShopItemsContent() {
                       setPage(1);
                       setIsFilterOpen(false);
                     }}
-                    className="px-4 py-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium rounded-full hover:bg-[var(--primary)]/90 transition-colors"
+                    className="btn btn-primary rounded-full"
                   >
                     Apply Filters
                   </button>
@@ -849,7 +835,7 @@ function ShopItemsContent() {
         {loading && displayedItems.length === 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {Array.from({ length: Math.min(limit, 12) }).map((_, i) => (
-              <div key={i} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden animate-pulse">
+              <div key={i} className="card overflow-hidden motion-safe:animate-pulse">
                 <div className="h-44 md:h-48 bg-[var(--muted)]" />
                 <div className="p-4 space-y-3">
                   <div className="h-5 w-2/3 bg-[var(--muted)] rounded" />
@@ -875,7 +861,7 @@ function ShopItemsContent() {
                   setPage(1);
                   setDidInitPriceRange(false);
                 }}
-                className="inline-flex items-center px-4 py-2 border border-[var(--border)] text-sm font-medium rounded-full shadow-sm text-[var(--foreground)] bg-[var(--card)] hover:bg-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                className="btn btn-outline rounded-full"
               >
                 Clear all filters
               </button>
@@ -889,8 +875,7 @@ function ShopItemsContent() {
                   <motion.div
                     key={item.id}
                     variants={cardVariants}
-                    whileHover="hover"
-                    className="group relative bg-[var(--card)] text-[var(--card-foreground)] rounded-2xl shadow-sm overflow-hidden border border-[var(--border)] hover:shadow-md transition-all"
+                    className="group card card-interactive relative overflow-hidden"
                   >
                     <motion.div whileTap={{ scale: 0.99 }} className="overflow-hidden">
                       <div className="relative h-44 md:h-48 bg-[var(--muted)] overflow-hidden rounded-t-2xl">
@@ -903,23 +888,23 @@ function ShopItemsContent() {
                         <button
                           type="button"
                           onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWishlist(item.id); }}
-                          className="absolute top-2 right-2 p-2 rounded-full bg-[var(--card)]/90 border border-[var(--border)] shadow-sm hover:bg-[var(--muted)]/80"
+                          className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--card)]/90 border border-[var(--border)] shadow-sm hover:bg-[var(--accent)] transition-colors duration-150"
                           aria-pressed={wishlistIds.has(item.id)}
                         >
-                          <Heart className={wishlistIds.has(item.id) ? "text-red-500" : "text-[var(--foreground)]"} fill={wishlistIds.has(item.id) ? "currentColor" : "none"} size={18} />
+                          <Heart className={wishlistIds.has(item.id) ? "text-[var(--destructive)]" : "text-[var(--foreground)]"} fill={wishlistIds.has(item.id) ? "currentColor" : "none"} size={18} />
                         </button>
                       </div>
 
-                      <div className="bg-[var(--card)] p-4 md:p-5">
+                      <div className="p-4 md:p-5">
                         <div className="flex items-start justify-between gap-3 mb-2">
-                          <h3 className="text-[var(--card-foreground)] text-lg md:text-xl font-semibold truncate">{item.name}</h3>
-                          <p className="text-md font-bold text-[var(--primary)]">₹{item.price}</p>
+                          <h3 className="text-[var(--card-foreground)] text-[1.0625rem] font-semibold truncate">{item.name}</h3>
+                          <p className="text-lg font-semibold tabular-nums text-[var(--foreground)]">₹{item.price}</p>
                         </div>
                         <p className="text-sm text-[var(--muted-foreground)] line-clamp-2">{item.description}</p>
 
                         <div className="mt-3 flex flex-wrap gap-2 min-h-[28px]">
                           {item.category?.map((cat, i) => (
-                            <span key={i} className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{cat}</span>
+                            <span key={i} className="badge badge-muted">{cat}</span>
                           ))}
                         </div>
 
@@ -929,18 +914,18 @@ function ShopItemsContent() {
                               type="button"
                               onClick={() => decQty(item.id)}
                               aria-label="Decrease quantity"
-                              className="h-9 w-9 grid place-items-center rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60"
+                              className="h-10 w-10 grid place-items-center rounded-[var(--radius-md)] border border-[var(--input)] bg-[var(--card)] hover:bg-[var(--accent)] transition-colors duration-150"
                             >
                               <Minus className="w-4 h-4" />
                             </button>
-                            <div className="min-w-10 px-2 h-9 grid place-items-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm font-semibold">
+                            <div className="min-w-10 px-2 h-10 grid place-items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)] text-sm font-semibold tabular-nums">
                               {getQty(item.id)}
                             </div>
                             <button
                               type="button"
                               onClick={() => incQty(item.id)}
                               aria-label="Increase quantity"
-                              className="h-9 w-9 grid place-items-center rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60"
+                              className="h-10 w-10 grid place-items-center rounded-[var(--radius-md)] border border-[var(--input)] bg-[var(--card)] hover:bg-[var(--accent)] transition-colors duration-150"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
@@ -948,7 +933,7 @@ function ShopItemsContent() {
                           <button
                             type="button"
                             onClick={() => addToCartQuick(item.id)}
-                            className="px-4 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] font-semibold hover:opacity-90"
+                            className="btn btn-primary"
                           >
                             Add
                           </button>
@@ -972,12 +957,12 @@ function ShopItemsContent() {
           <button
             disabled={page <= 1 || loading}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50"
+            className="btn btn-outline"
           >
             <span className="inline-flex items-center gap-2">
               Prev
               {loading && (
-                <svg className="w-3.5 h-3.5 animate-spin text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none">
+                <svg className="w-3.5 h-3.5 motion-safe:animate-spin text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                 </svg>
@@ -994,7 +979,8 @@ function ShopItemsContent() {
                   key={pageNum}
                   onClick={() => setPage(pageNum)}
                   disabled={loading}
-                  className={`px-3 py-2 rounded-lg border ${page === pageNum ? 'bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]' : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--muted)]/60'} ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  aria-current={page === pageNum ? 'page' : undefined}
+                  className={`h-10 min-w-10 px-3 rounded-[var(--radius-md)] border text-sm font-medium tabular-nums transition-colors duration-150 ${page === pageNum ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--input)] hover:bg-[var(--accent)]'} ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   {pageNum}
                 </button>
@@ -1004,12 +990,12 @@ function ShopItemsContent() {
           <button
             disabled={page >= totalPages || loading}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]/60 disabled:opacity-50"
+            className="btn btn-outline"
           >
             <span className="inline-flex items-center gap-2">
               Next
               {loading && (
-                <svg className="w-3.5 h-3.5 animate-spin text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none">
+                <svg className="w-3.5 h-3.5 motion-safe:animate-spin text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                 </svg>
@@ -1035,11 +1021,11 @@ function ShopItemsContent() {
                 const v = Math.max(1, Math.min(Number(e.target.value || 1), totalPages || 1));
                 setPage(v);
               }}
-              className="w-20 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)]"
+              className="input w-20 h-10 tabular-nums"
             />
             <span className="text-sm text-[var(--muted-foreground)]">of {totalPages}</span>
             {loading && (
-              <svg className="w-4 h-4 animate-spin text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none">
+              <svg className="w-4 h-4 motion-safe:animate-spin text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
               </svg>
@@ -1050,7 +1036,7 @@ function ShopItemsContent() {
             <select
               value={limit}
               onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }}
-              className="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)]"
+              className="input w-auto h-10"
             >
               {[8, 12, 24, 36].map((n) => (
                 <option key={n} value={n}>{n}</option>
@@ -1064,71 +1050,12 @@ function ShopItemsContent() {
       <ChatbotWidget items={items} shopId={shop_id} />
 
       {/* Shop Conflict Modal — rendered via portal so it sits at document root */}
-      {shopConflictModal && ReactDOM.createPortal(
-        <div
-          style={{
-            position: 'fixed', inset: 0, zIndex: 99999,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)',
-          }}
-          onClick={(e) => { if (e.target === e.currentTarget) setShopConflictModal(false); }}
-        >
-          <div style={{
-            background: 'var(--card)', color: 'var(--card-foreground)',
-            border: '1px solid var(--border)', borderRadius: '1rem',
-            padding: '2rem', maxWidth: '420px', width: '90vw',
-            boxShadow: '0 25px 60px rgba(0,0,0,0.4)',
-            display: 'flex', flexDirection: 'column', gap: '1.25rem',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div style={{
-                width: '2.75rem', height: '2.75rem', borderRadius: '50%',
-                background: 'color-mix(in oklab, #ef4444 20%, var(--card))',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              }}>
-                <svg width="22" height="22" fill="none" stroke="#ef4444" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-              <div>
-                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>Different Shop Detected</h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', margin: '0.25rem 0 0' }}>Your cart has items from another shop.</p>
-              </div>
-            </div>
-            <p style={{ fontSize: '0.9rem', color: 'var(--muted-foreground)', lineHeight: 1.6, margin: 0 }}>
-              You can only order from one shop at a time. Clear your cart and add this item, or keep your current cart.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-              <button
-                disabled={clearCartBusy}
-                onClick={handleClearCartAndAdd}
-                style={{
-                  padding: '0.75rem 1rem', borderRadius: '0.625rem', border: 'none',
-                  cursor: clearCartBusy ? 'not-allowed' : 'pointer',
-                  background: '#ef4444', color: '#fff', fontWeight: 700, fontSize: '0.95rem',
-                  opacity: clearCartBusy ? 0.7 : 1, transition: 'opacity 0.15s',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                }}
-              >
-                {clearCartBusy ? 'Clearing…' : 'Clear Cart & Add'}
-              </button>
-              <button
-                disabled={clearCartBusy}
-                onClick={() => setShopConflictModal(false)}
-                style={{
-                  padding: '0.75rem 1rem', borderRadius: '0.625rem',
-                  border: '1px solid var(--border)', cursor: 'pointer',
-                  background: 'var(--muted)', color: 'var(--muted-foreground)',
-                  fontWeight: 600, fontSize: '0.95rem',
-                }}
-              >
-                Keep Cart
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <ShopConflictModal
+        open={shopConflictModal}
+        busy={clearCartBusy}
+        onConfirm={handleClearCartAndAdd}
+        onCancel={() => setShopConflictModal(false)}
+      />
     </div>
   );
 }
@@ -1142,7 +1069,7 @@ export default function ShopItems() {
   if (!mounted) {
     return (
       <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-[var(--border)] border-t-[var(--primary)] rounded-full animate-spin" />
+        <div className="spinner spinner-lg text-[var(--primary)]" role="status" aria-label="Loading" />
       </div>
     );
   }

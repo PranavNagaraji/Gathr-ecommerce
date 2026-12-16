@@ -5,14 +5,15 @@ import { Menu, X } from "lucide-react";
 import { Heart } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { motion, useScroll, useSpring, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { EASE, menuPanel } from "@/components/motion/tokens";
 import { Home, ShoppingCart, } from "lucide-react";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import "@/lib/i18n";
+import BrandMark from "@/components/ui/BrandMark";
 
-const MotionLink = motion.create(Link);
 
 // --- Link configurations for different user roles ---
 const merchantLinks = [
@@ -59,17 +60,18 @@ function LanguageSwitcher({ currentLanguage, onChange, t }) {
   ];
 
   return (
-    <div className="flex items-center gap-1 border border-[var(--border)] rounded-full px-2 py-1 text-[0.7rem] uppercase">
+    <div className="flex items-center gap-0.5 rounded-full bg-[var(--muted)] p-0.5 text-[0.7rem] font-semibold uppercase" role="group" aria-label={t("nav.language")}>
       {languages.map((lang) => (
         <button
           key={lang.code}
           type="button"
           suppressHydrationWarning={true}
           onClick={() => onChange(lang.code)}
-          className={`px-1.5 py-0.5 rounded-full transition-colors ${
+          aria-pressed={currentLanguage === lang.code}
+          className={`min-w-7 px-2 py-1 rounded-full transition-colors duration-150 ease-standard ${
             currentLanguage === lang.code
-              ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-              : "text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
+              ? "bg-[var(--card)] text-[var(--foreground)] shadow-xs"
+              : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
           }`}
           aria-label={`${t("nav.language")}: ${lang.code.toUpperCase()}`}
         >
@@ -91,13 +93,6 @@ export default function Navbar() {
   const menuRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
-
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 30,
-    restDelta: 0.001,
-  });
 
   const { isLoaded, isSignedIn, user } = useUser();
   const { signOut } = useClerk();
@@ -193,6 +188,18 @@ export default function Navbar() {
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Escape closes the profile menu and the mobile menu
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setIsProfileOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   // Detect admin session from localStorage and keep in sync across tabs
@@ -310,74 +317,65 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Scroll Progress Bar */}
-      {/* <motion.div
-        className="fixed top-0 left-0 right-0 h-[1px] bg-[#F15B3B] origin-left z-[60]"
-        style={{ scaleX }}
-      /> */}
-
       <motion.nav
-        initial={{ y: -80, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 1, ease: "easeOut" }}
-        className="sticky top-0 z-[10000] w-full bg-card text-[var(--foreground)] shadow-[0_6px_20px_rgba(0,0,0,0.1)] backdrop-blur supports-[backdrop-filter]:bg-card/85"
-        style={{ fontFamily: "'Inter', sans-serif" }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.26, ease: EASE.enter }}
+        className="sticky top-0 z-(--z-header) w-full border-b border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] supports-[backdrop-filter]:bg-[var(--background)]/90 supports-[backdrop-filter]:backdrop-blur-md"
       >
-        <div className="w-full flex items-center justify-between px-6 md:px-12 py-3 relative">
+        <div className="w-full flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-12 h-16 relative">
 
           {/* LOGO */}
-          <MotionLink
+          <Link
             href="/"
             aria-label={t("aria.gathrHome")}
-            whileHover={{
-              rotate: [-3, 3, -2, 2, 0],
-              transition: { duration: 0.6 },
-            }}
-            className="text-[1.8rem] font-black uppercase tracking-tighter text-[var(--foreground)] hover:text-[var(--primary)] relative"
+            className="group relative inline-flex items-center gap-2 rounded-md text-[var(--foreground)]"
           >
-            <motion.span
-              className="absolute -bottom-1 left-0 h-[3px] bg-[var(--primary)] rounded-full"
-              initial={{ width: 0 }}
-              whileHover={{ width: "100%" }}
-              transition={{ duration: 0.4 }}
-            />
-            G<span className="">athr</span>
-          </MotionLink>
+            <BrandMark className="h-7 w-7" />
+            <span className="relative font-display text-[1.4rem] font-semibold lowercase leading-none tracking-tight">
+              gathr
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1 left-0 h-0.5 w-full origin-left scale-x-0 rounded-full bg-[var(--primary)] transition-transform duration-200 ease-standard group-hover:scale-x-100"
+              />
+            </span>
+          </Link>
 
           {/* Desktop Links — hidden (opacity-0) while Clerk resolves to prevent flicker */}
           <div
-            className={`hidden md:flex items-center gap-8 transition-opacity duration-200 ${
+            className={`hidden md:flex items-center gap-1 lg:gap-2 transition-opacity duration-200 ${
               authLoading ? "opacity-0 pointer-events-none" : "opacity-100"
             }`}
           >
             {navLinks.map((link) => (
-              <MotionLink
+              <Link
                 key={link.href}
                 href={link.href}
-                whileHover={{
-                  scale: 1.05,
-                }}
-                transition={{
-                  scale: { type: "spring", stiffness: 260, damping: 15 },
-                }}
-                className={`uppercase px-3 py-1 text-[0.9rem] font-semibold tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] transition-all duration-200 ease-in-out relative hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] hover:rounded-full hover:no-underline ${
+                aria-current={pathname === link.href ? "page" : undefined}
+                className={`group relative rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 ease-standard ${
                   pathname === link.href
-                    ? "text-[var(--primary)] dark:text-[var(--foreground)] font-extrabold underline underline-offset-4"
-                    : "text-[var(--muted-foreground)] hover:text-[var(--primary-foreground)]"
+                    ? "text-[var(--foreground)]"
+                    : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                 }`}
               >
                 {getNavLabel(link.name)}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-3 -bottom-px h-0.5 origin-left rounded-full bg-[var(--primary)] transition-transform duration-150 ease-standard ${
+                    pathname === link.href ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                  }`}
+                />
                 {link.name === "Cart" && cartItemCount > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-1 bg-[var(--primary)] text-[var(--primary-foreground)] text-[10px] font-bold tabular-nums rounded-full h-[18px] min-w-[18px] px-1 flex items-center justify-center ring-2 ring-[var(--background)]">
                     {cartItemCount}
                   </span>
                 )}
                 {role === "merchant" && link.name === "New Orders" && pendingOrdersCount > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-1 bg-[var(--primary)] text-[var(--primary-foreground)] text-[10px] font-bold tabular-nums rounded-full h-[18px] min-w-[18px] px-1 flex items-center justify-center ring-2 ring-[var(--background)]">
                     {pendingOrdersCount}
                   </span>
                 )}
-              </MotionLink>
+              </Link>
             ))}
           </div>
 
@@ -389,11 +387,11 @@ export default function Navbar() {
                 aria-label={t("aria.wishlist")}
                 title={t("nav.wishlist")}
                 onClick={() => router.push("/customer/wishlist")}
-                className="relative rounded-full p-2 hover:bg-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="icon-btn relative"
               >
-                <Heart className="w-5 h-5" />
+                <Heart className="w-5 h-5" aria-hidden="true" />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-[var(--primary)] text-[var(--primary-foreground)] text-[10px] font-bold rounded-full h-4 min-w-4 px-1 flex items-center justify-center">
+                  <span className="absolute top-0.5 right-0.5 bg-[var(--primary)] text-[var(--primary-foreground)] text-[10px] font-bold tabular-nums rounded-full h-4 min-w-4 px-1 flex items-center justify-center ring-2 ring-[var(--background)]">
                     {wishlistCount}
                   </span>
                 )}
@@ -403,7 +401,7 @@ export default function Navbar() {
             {mounted && isLoaded && isAdmin && (
               <button
                 onClick={handleAdminLogout}
-                className="uppercase text-xs font-semibold border-2 border-[var(--border)] px-3 py-1.5 rounded-full bg-[var(--destructive)] text-white hover:opacity-90"
+                className="btn btn-sm btn-destructive-soft rounded-full"
                 title={t("nav.adminLogout")}
               >
                 {t("nav.adminLogout")}
@@ -412,53 +410,54 @@ export default function Navbar() {
 
             {/* Auth action area — stable skeleton prevents layout jumps */}
             {!mounted || !isLoaded ? (
-              <div className="w-9 h-9 rounded-full bg-[var(--muted)] animate-pulse" />
+              <div className="skeleton w-9 h-9 rounded-full" />
             ) : isSignedIn ? (
               <div className="relative">
-                <motion.button
-                  whileHover={{ scale: 1.1, rotate: 2 }}
+                <button
+                  type="button"
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
                   aria-haspopup="menu"
                   aria-expanded={isProfileOpen}
                   title={user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || t("labels.account")}
-                  className="pt-2"
+                  className="flex rounded-full"
                 >
                   <img
                     src={profileImage}
                     alt="User"
                     referrerPolicy="no-referrer"
-                    className="w-9 h-9 rounded-full border-2 border-[color:var(--border)] hover:border-[color:var(--primary)] transition-all object-cover"
+                    className="w-9 h-9 rounded-full ring-1 ring-[var(--border)] hover:ring-2 hover:ring-[var(--input)] transition-shadow duration-150 object-cover"
                   />
-                </motion.button>
+                </button>
 
                 <AnimatePresence>
                   {isProfileOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      transition={{ duration: 0.25 }}
-                      className="absolute right-0 mt-3 w-56 bg-[var(--popover)] text-[var(--popover-foreground)] rounded-xl shadow-lg border border-[var(--border)] overflow-hidden z-50"
+                      {...menuPanel}
+                      role="menu"
+                      className="menu absolute right-0 mt-2 w-60 origin-top-right overflow-hidden z-(--z-popover)"
                     >
                       <button
-                        className="w-full text-left px-4 py-3 border-b border-[var(--border)] hover:bg-[var(--accent)]/40"
+                        role="menuitem"
+                        className="menu-item flex-col items-start gap-0 border-b border-[var(--border)] rounded-b-none mb-1"
                         onClick={() => { setIsProfileOpen(false); router.push(profileHref); }}
                       >
                         <div className="text-sm font-semibold truncate">{user?.fullName || user?.username || t("labels.account")}</div>
                         {user?.primaryEmailAddress?.emailAddress && (
-                          <div className="text-xs opacity-70 truncate">{user.primaryEmailAddress.emailAddress}</div>
+                          <div className="text-xs text-[var(--muted-foreground)] truncate max-w-full">{user.primaryEmailAddress.emailAddress}</div>
                         )}
                       </button>
                       {role === "merchant" && (
                         <button
-                          className="w-full text-left px-4 py-2 text-sm hover:bg-[var(--accent)]/40 border-b border-[var(--border)]"
+                          role="menuitem"
+                          className="menu-item"
                           onClick={() => { setIsProfileOpen(false); router.push('/merchant/updateShop'); }}
                         >
                           {t("nav.updateShop")}
                         </button>
                       )}
                       <button
-                        className="w-full text-left px-4 py-2 text-sm hover:bg-[var(--accent)]/40"
+                        role="menuitem"
+                        className="menu-item text-[var(--destructive)]"
                         onClick={async (e) => {
                           e.preventDefault();
                           try { setIsProfileOpen(false); } catch {}
@@ -473,28 +472,30 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
             ) : (!isAdmin && (
-              <motion.button
-                whileHover={{ scale: 1.05, backgroundColor: "var(--muted)", color: "var(--foreground)" }}
+              <button
+                type="button"
                 onClick={() => router.push("/sign-in")}
                 suppressHydrationWarning={true}
-                className="uppercase text-sm font-semibold border-2 border-[var(--border)] px-5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="btn btn-sm btn-primary rounded-full px-5"
               >
                 {t("nav.joinUs")}
-              </motion.button>
+              </button>
             ))}
             <LanguageSwitcher currentLanguage={currentLanguage} onChange={handleLanguageChange} t={t} />
             <ThemeToggle />
           </div>
 
           {/* Mobile Menu Toggle */}
-          <motion.button
-            whileTap={{ scale: 0.9 }}
+          <button
+            type="button"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="icon-btn md:hidden text-[var(--foreground)]"
             aria-label={menuOpen ? t("aria.closeMenu") : t("aria.openMenu")}
+            aria-expanded={menuOpen}
+            aria-controls="gathr-mobile-menu"
           >
-            {menuOpen ? <X size={26} /> : <Menu size={26} />}
-          </motion.button>
+            {menuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          </button>
         </div>
 
         {/* Mobile Menu */}
@@ -502,57 +503,57 @@ export default function Navbar() {
           {menuOpen && (
             <motion.div
               key="mobileMenu"
-              initial={{ height: 0, opacity: 0, y: -20, filter: "blur(6px)" }}
-              animate={{ height: "auto", opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ height: 0, opacity: 0, y: -20, filter: "blur(6px)" }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
+              id="gathr-mobile-menu"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1, transition: { duration: 0.32, ease: EASE.enter } }}
+              exit={{ height: 0, opacity: 0, transition: { duration: 0.2, ease: EASE.exit } }}
               className="md:hidden flex flex-col bg-[var(--card)] border-t border-[var(--border)] overflow-hidden shadow-lg"
             >
               {navLinks.map((link) => (
-                <MotionLink
+                <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
-                  whileHover={{ x: 4 }}
-                  className={`py-3 px-6 font-semibold uppercase tracking-wide relative flex items-center justify-between transition-all duration-200 hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] ${
+                  aria-current={pathname === link.href ? "page" : undefined}
+                  className={`min-h-12 py-3 px-6 text-[0.95rem] font-medium relative flex items-center justify-between transition-colors duration-150 ease-standard hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] ${
                     pathname === link.href
-                      ? "text-[var(--primary)] dark:text-[var(--foreground)] font-extrabold underline underline-offset-4"
+                      ? "text-[var(--foreground)] font-semibold shadow-[inset_3px_0_0_var(--primary)] bg-[var(--secondary)]/50"
                       : "text-[var(--muted-foreground)]"
                   }`}
                 >
                   <span>{getNavLabel(link.name)}</span>
                   {link.name === "Cart" && cartItemCount > 0 && (
-                    <span className="bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                    <span className="bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold tabular-nums rounded-full h-5 min-w-5 px-1 flex items-center justify-center">
                       {cartItemCount}
                     </span>
                   )}
                   {role === "merchant" && link.name === "New Orders" && pendingOrdersCount > 0 && (
-                    <span className="bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                    <span className="bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold tabular-nums rounded-full h-5 min-w-5 px-1 flex items-center justify-center">
                       {pendingOrdersCount}
                     </span>
                   )}
-                </MotionLink>
+                </Link>
               ))}
 
               <div className="flex items-center justify-between px-6 py-3 border-t border-[var(--border)]">
-                <span className="text-xs uppercase tracking-wide text-[var(--muted-foreground)]">{t("nav.theme")}</span>
+                <span className="eyebrow">{t("nav.theme")}</span>
                 <ThemeToggle />
               </div>
               <div className="flex items-center justify-between px-6 py-3 border-t border-[var(--border)]">
-                <span className="text-xs uppercase tracking-wide text-[var(--muted-foreground)]">{t("nav.language")}</span>
+                <span className="eyebrow">{t("nav.language")}</span>
                 <LanguageSwitcher currentLanguage={currentLanguage} onChange={handleLanguageChange} t={t} />
               </div>
 
-              <div className="border-t border-[#F15B3B]/30 mt-2 pt-2 px-6 pb-4">
+              <div className="border-t border-[var(--border)] mt-2 pt-2 px-6 pb-4">
                 {!mounted || !isLoaded ? (
                   <div className="py-2 flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-[var(--muted)] animate-pulse" />
-                    <div className="w-24 h-4 bg-[var(--muted)] animate-pulse rounded" />
+                    <div className="skeleton w-8 h-8 rounded-full" />
+                    <div className="skeleton w-24 h-4" />
                   </div>
                 ) : isAdmin ? (
                   <button
                     onClick={() => { handleAdminLogout(); setMenuOpen(false); }}
-                    className="w-full text-left py-2 font-semibold text-[var(--destructive)] hover:opacity-90"
+                    className="w-full text-left py-2.5 px-2 rounded-lg font-semibold text-[var(--destructive)] hover:bg-[var(--destructive-soft)] transition-colors duration-150"
                   >
                     {t("nav.adminLogout")}
                   </button>
@@ -560,14 +561,14 @@ export default function Navbar() {
                   <>
                     <button
                       onClick={() => { router.push(profileHref); setMenuOpen(false); }}
-                      className="w-full text-left py-2 font-semibold hover:bg-[var(--accent)]/40 rounded-lg px-2"
+                      className="w-full text-left py-2.5 font-medium hover:bg-[var(--accent)] rounded-lg px-2 transition-colors duration-150"
                     >
                       {t("nav.profile")}
                     </button>
                     {role === "merchant" && (
                       <button
                         onClick={() => { router.push('/merchant/updateShop'); setMenuOpen(false); }}
-                        className="w-full text-left py-2 font-semibold hover:bg-[var(--accent)]/40 rounded-lg px-2"
+                        className="w-full text-left py-2.5 font-medium hover:bg-[var(--accent)] rounded-lg px-2 transition-colors duration-150"
                       >
                         {t("nav.updateShop")}
                       </button>
@@ -575,11 +576,11 @@ export default function Navbar() {
                     <div className="pt-2 pb-4 border-b border-[var(--border)]">
                       <div className="text-sm font-semibold truncate">{user?.fullName || user?.username || t("labels.account")}</div>
                       {user?.primaryEmailAddress?.emailAddress && (
-                        <div className="text-xs opacity-70 truncate">{user.primaryEmailAddress.emailAddress}</div>
+                        <div className="text-xs text-[var(--muted-foreground)] truncate">{user.primaryEmailAddress.emailAddress}</div>
                       )}
                     </div>
                     <button
-                      className="w-full text-left py-2 font-semibold text-[var(--primary)] hover:opacity-90"
+                      className="w-full text-left py-2.5 px-2 rounded-lg font-semibold text-[var(--destructive)] hover:bg-[var(--destructive-soft)] transition-colors duration-150"
                       onClick={async (e) => {
                         e.preventDefault();
                         try { setMenuOpen(false); } catch {}
@@ -591,14 +592,14 @@ export default function Navbar() {
                     </button>
                   </>
                 ) : (!isAdmin && (
-                  <motion.button
-                    whileHover={{ scale: 1.05, backgroundColor: "var(--muted)", color: "var(--foreground)" }}
+                  <button
+                    type="button"
                     onClick={() => { router.push("/sign-in"); setMenuOpen(false); }}
                     suppressHydrationWarning={true}
-                    className="w-full mt-2 uppercase text-sm font-semibold border-2 border-[var(--border)] px-5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] transition"
+                    className="btn btn-primary btn-block mt-2 rounded-full"
                   >
                     {t("nav.joinUs")}
-                  </motion.button>
+                  </button>
                 ))}
               </div>
             </motion.div>

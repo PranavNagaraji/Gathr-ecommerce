@@ -3,58 +3,60 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { motion } from "framer-motion";
+import { EASE } from "@/components/motion/tokens";
+import BrandMark from "@/components/ui/BrandMark";
+
+const linkClass =
+  "group relative inline-flex items-center gap-2 rounded-sm text-[var(--surface-inverse-muted)] transition-colors duration-150 ease-standard hover:text-[var(--surface-inverse-foreground)] focus-visible:text-[var(--surface-inverse-foreground)] focus-visible:outline-[var(--surface-inverse-foreground)]";
+
+// Underline grows with transform (no layout properties animated).
+const underlineClass =
+  "absolute left-0 -bottom-0.5 h-px w-full origin-left scale-x-0 bg-current transition-transform duration-200 ease-standard group-hover:scale-x-100 group-focus-visible:scale-x-100";
 
 export default function Footer() {
   const fadeUp = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
+    hidden: { opacity: 0, y: 8 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.26, ease: EASE.enter } },
   };
 
   return (
-    <footer className="mt-20 border-t border-neutral-800 bg-black text-white">
+    <footer className="mt-16 bg-[var(--surface-inverse)] text-[var(--surface-inverse-foreground)]">
       <motion.div
-        className="max-w-6xl mx-auto px-6 py-14 grid gap-12 md:grid-cols-4"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid gap-10 md:grid-cols-4"
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, amount: 0.3 }}
         variants={{
-          show: { transition: { staggerChildren: 0.1 } }
+          show: { transition: { staggerChildren: 0.05 } }
         }}
       >
         {/* Logo + About */}
-        <motion.div className="md:col-span-2 space-y-5" variants={fadeUp}>
+        <motion.div className="md:col-span-2 space-y-4" variants={fadeUp}>
           <div className="flex items-center gap-3">
-            <motion.img
-              src="/logo.png"
-              alt="Gathr"
-              className="h-8 w-8"
-              whileHover={{ scale: 1.05 }}
-              transition={{ type: "spring", stiffness: 200, damping: 12 }}
-            />
-            <span className="text-lg font-semibold tracking-wide">Gathr</span>
+            <BrandMark className="h-8 w-8" inverse />
+            <span className="font-display text-2xl font-semibold lowercase tracking-tight">gathr</span>
           </div>
-          <p className="text-sm text-neutral-400 leading-6 max-w-md">
+          <p className="text-sm text-[var(--surface-inverse-muted)] leading-6 max-w-md">
             Bringing local merchants, customers, and carriers together on a single, seamless platform.
           </p>
         </motion.div>
 
         {/* Company Links */}
         <motion.div variants={fadeUp}>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-300 mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--surface-inverse-foreground)] mb-4">
             Company
-          </h3>
-          <ul className="space-y-2 text-sm">
+          </h2>
+          <ul className="space-y-2.5 text-sm">
             {[
               { href: "/about", label: "About" },
               { href: "/", label: "Shops" },
             ].map(({ href, label }) => (
               <li key={label}>
-                <Link
-                  href={href}
-                  className="group inline-block relative transition-colors duration-300 ease-in-out text-neutral-300 hover:text-blue-500 focus:text-blue-500"
-                >
-                  {label}
-                  <span className="absolute left-0 -bottom-1 w-0 h-[2px] bg-blue-500 group-hover:w-full transition-width duration-300 ease-in-out"></span>
+                <Link href={href} className={linkClass}>
+                  <span className="relative">
+                    {label}
+                    <span aria-hidden="true" className={underlineClass}></span>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -63,25 +65,19 @@ export default function Footer() {
 
         {/* Support Emails */}
         <motion.div variants={fadeUp}>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-300 mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--surface-inverse-foreground)] mb-4">
             Support
-          </h3>
-          <ul className="space-y-2 text-sm">
+          </h2>
+          <ul className="space-y-2.5 text-sm">
             {[
               "pranavnagaraji22@gmail.com",
             ].map((email) => (
               <li key={email}>
-                <Link
-                  href={`mailto:${email}`}
-                  className="flex items-center gap-2 group transition-colors duration-300 ease-in-out text-neutral-300 hover:text-blue-500 focus:text-blue-500"
-                >
-                  <Mail
-                    size={14}
-                    className="text-neutral-400 group-hover:text-blue-500 transition-colors duration-300 ease-in-out"
-                  />
+                <Link href={`mailto:${email}`} className={linkClass}>
+                  <Mail size={14} aria-hidden="true" className="shrink-0" />
                   <span className="relative inline-block">
                     {email}
-                    <span className="absolute left-0 -bottom-1 w-0 h-[2px] bg-blue-500 group-hover:w-full transition-width duration-300 ease-in-out"></span>
+                    <span aria-hidden="true" className={underlineClass}></span>
                   </span>
                 </Link>
               </li>
@@ -91,24 +87,12 @@ export default function Footer() {
       </motion.div>
 
       {/* Bottom Bar */}
-      <motion.div
-        className="border-t border-neutral-800"
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-      >
-        <div className="max-w-6xl mx-auto py-5 px-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+      <div className="border-t border-white/10">
+        <div className="max-w-7xl mx-auto py-5 px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[var(--surface-inverse-muted)]">
           <p>© {new Date().getFullYear()} Gathr. All rights reserved.</p>
-          <motion.p
-            whileHover={{ scale: 1.02, y: -1 }}
-            transition={{ type: "spring", stiffness: 220, damping: 14 }}
-            className="cursor-pointer hover:text-blue-500 transition-colors duration-300 ease-in-out"
-          >
-            Made by Team Gathr
-          </motion.p>
+          <p>Made by Team Gathr</p>
         </div>
-      </motion.div>
+      </div>
     </footer>
   );
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image"; // Using next/image is better
 import { useSignIn } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
+import BrandMark from "@/components/ui/BrandMark";
 
 export default function CustomSignInPage() {
   const { isLoaded, signIn, setActive } = useSignIn();
@@ -102,23 +103,29 @@ export default function CustomSignInPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-gray-300 md:grid md:grid-cols-2">
-      <div className="relative hidden md:block">
-        {/* Recommended to use next/image */}
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] md:grid md:grid-cols-2">
+      <div className="relative hidden md:block overflow-hidden">
         <Image
           src="/sign-in.jpg" // Make sure this is in your /public folder
           alt="Sign in"
-          layout="fill"
-          objectFit="cover"
+          fill
+          sizes="50vw"
+          className="object-cover"
           priority
         />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[var(--surface-inverse)]/80 via-[var(--surface-inverse)]/10 to-transparent" />
+        <div className="absolute bottom-8 left-8 flex items-center gap-3 text-[var(--surface-inverse-foreground)]">
+          {/* Sits on the dark image overlay in both themes, so use the inverse colours */}
+          <BrandMark className="h-9 w-9" inverse />
+          <span className="font-display text-3xl font-semibold lowercase tracking-tight">gathr</span>
+        </div>
       </div>
 
       <div className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md">
-          <div className="text-center mb-6">
-            <h2 className="text-2xl font-bold text-white">Welcome Back</h2>
-            <p className="text-gray-400 text-sm mt-1">
+        <div className="w-full max-w-[400px]">
+          <div className="text-center mb-8">
+            <h2 className="font-display text-[2rem] leading-tight font-semibold text-[var(--foreground)]">Welcome Back</h2>
+            <p className="text-[var(--muted-foreground)] text-sm mt-2">
               Sign in to continue to your account
             </p>
           </div>
@@ -126,74 +133,78 @@ export default function CustomSignInPage() {
           <div className="flex flex-col gap-3 mb-6">
             <button
               onClick={() => handleOAuth("oauth_google")}
-              className="w-full flex items-center justify-center gap-2 border border-gray-700 rounded-lg py-2 hover:bg-gray-800 transition"
+              className="btn btn-outline btn-block"
             >
               <img
                 src="https://www.svgrepo.com/show/475656/google-color.svg"
                 alt="Google"
                 className="w-5 h-5"
               />
-              <span className="text-sm font-medium text-gray-200">
+              <span className="text-sm font-medium text-[var(--foreground)]">
                 Continue with Google
               </span>
             </button>
 
             <button
               onClick={() => handleOAuth("oauth_github")}
-              className="w-full flex items-center justify-center gap-2 border border-gray-700 rounded-lg py-2 hover:bg-gray-800 transition"
+              className="btn btn-outline btn-block"
             >
               <img
                 src="https://www.svgrepo.com/show/512317/github-142.svg"
                 alt="GitHub"
-                className="w-5 h-5 bg-white rounded-full"
+                className="w-5 h-5 dark:invert"
               />
-              <span className="text-sm font-medium text-gray-200">
+              <span className="text-sm font-medium text-[var(--foreground)]">
                 Continue with GitHub
               </span>
             </button>
           </div>
 
           <div className="relative flex items-center mb-6">
-            <div className="flex-grow border-t border-gray-700"></div>
-            <span className="mx-2 text-sm text-gray-500">OR</span>
-            <div className="flex-grow border-t border-gray-700"></div>
+            <div className="flex-grow border-t border-[var(--border)]"></div>
+            <span className="mx-3 text-xs font-semibold tracking-[0.08em] text-[var(--muted-foreground)]">OR</span>
+            <div className="flex-grow border-t border-[var(--border)]"></div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-300">
+              <label htmlFor="signin-email" className="block text-sm font-medium text-[var(--foreground)]">
                 Email
               </label>
               <input
+                id="signin-email"
+                autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="mt-1 w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                className="input mt-1.5 w-full"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300">
+              <label htmlFor="signin-password" className="block text-sm font-medium text-[var(--foreground)]">
                 Password
               </label>
               <input
+                id="signin-password"
+                autoComplete="current-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="mt-1 w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-200 placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                className="input mt-1.5 w-full"
               />
             </div>
 
             {/* Display error message here */}
             {error && (
-              <div className="rounded-lg bg-red-950/60 border border-red-700/50 px-4 py-3 text-sm text-center text-red-400">
-                <p>{error}</p>
+              <div role="alert" className="rounded-[var(--radius-md)] bg-[var(--destructive-soft)] border border-[var(--destructive)]/30 px-4 py-3 text-sm text-center text-[var(--destructive-soft-foreground)]">
+                <p className="font-medium">{error}</p>
                 {redirectingToSignUp && (
-                  <p className="mt-1.5 text-red-300">
+                  <p className="mt-1.5">
                     Redirecting to sign-up…{" "}
-                    <a href="/sign-up" className="underline font-medium text-red-200 hover:text-white">
+                    <a href="/sign-up" className="underline underline-offset-2 font-semibold">
                       Go now
                     </a>
                   </p>
@@ -204,17 +215,19 @@ export default function CustomSignInPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition font-semibold disabled:bg-green-800 disabled:cursor-not-allowed"
+              aria-busy={isLoading || undefined}
+              className="btn btn-lg btn-primary btn-block"
             >
+              {isLoading && <span className="spinner" aria-hidden="true" />}
               {isLoading ? "Signing In..." : "Sign In"}
             </button>
           </form>
 
-          <p className="text-sm text-gray-400 text-center mt-6">
+          <p className="text-sm text-[var(--muted-foreground)] text-center mt-6">
             Don&apos;t have an account?{" "}
             <a
               href="/sign-up"
-              className="text-green-400 hover:underline font-medium"
+              className="link font-semibold"
             >
               Sign Up
             </a>

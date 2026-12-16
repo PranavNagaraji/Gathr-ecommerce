@@ -8,6 +8,9 @@ import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import 'leaflet/dist/leaflet.css';
 import Link from "next/link";
+import { Clock, XCircle, CheckCircle2, MessageCircle } from "lucide-react";
+import useModalA11y from "@/components/ui/useModalA11y";
+import { getRouteColor } from "@/components/theme/tokens";
 
 const CartItems = () => {
   const { user } = useUser();
@@ -335,7 +338,7 @@ const CartItems = () => {
         if (routeLineRef.current) {
           routeLineRef.current.setLatLngs(coords);
         } else {
-          routeLineRef.current = L.polyline(coords, { color: '#2563eb', weight: 4 }).addTo(map);
+          routeLineRef.current = L.polyline(coords, { color: getRouteColor(), weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(map);
         }
         const km = (route.distance || 0) / 1000;
         const min = Math.ceil((route.duration || 0) / 60);
@@ -429,7 +432,21 @@ const CartItems = () => {
     } catch { }
   }, [scheduled?.nextAt, scheduled?.frequencyDays, user?.id, order?.cart_id]);
 
-  if (loading) return <div className="text-center mt-10 text-[var(--muted-foreground)]">Loading items...</div>;
+  const alertModalRef = useModalA11y(!!alertConfig, () => setAlertConfig(null));
+  const confirmModalRef = useModalA11y(!!confirmConfig, () => confirmConfig?.onCancel?.());
+
+  if (loading) return (
+    <div className="min-h-screen p-4 md:p-8 bg-[var(--background)]" role="status" aria-label="Loading order">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="skeleton h-9 w-64" />
+        <div className="skeleton h-4 w-48" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 skeleton h-80 rounded-2xl" />
+          <div className="skeleton h-80 rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
 
   if (!items.length)
     return <div className="text-center mt-10 text-[var(--muted-foreground)]">No items in this cart.</div>;
@@ -444,16 +461,16 @@ const CartItems = () => {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">
-              Order #{order ? String(order.id).slice(-6).toUpperCase() : ''}
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+              Order <span className="font-mono tabular-nums">#{order ? String(order.id).slice(-6).toUpperCase() : ''}</span>
             </h1>
             <p className="text-sm text-[var(--muted-foreground)] mt-1">
               Placed on {order ? new Date(order.created_at).toLocaleString() : 'Loading...'}
             </p>
           </div>
           {order && (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 capitalize">
-              {order.status?.replace(/'/g, '') || 'pending'}
+            <span className={`badge capitalize text-sm px-3 py-1 ${({ ordered: 'badge-info', pending: 'badge-warning', accepted: 'badge-secondary', picked_up: 'badge-highlight', ontheway: 'badge-primary', delivered: 'badge-success', cancelled: 'badge-destructive' })[statusLower || 'pending'] || 'badge-muted'}`}>
+              {statusLower === 'ontheway' ? 'On the way' : statusLower === 'picked_up' ? 'Picked up' : (order.status?.replace(/'/g, '') || 'pending')}
             </span>
           )}
         </div>
@@ -466,7 +483,7 @@ const CartItems = () => {
 
               {/* Delivery Partner Details & ETA if on the way */}
               {['ontheway', 'picked_up'].includes(statusLower) && (
-                <div className="border border-[var(--border)] rounded-3xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm space-y-4">
+                <div className="card p-6 space-y-4">
                   <div className="flex items-center justify-between flex-wrap gap-4">
                     <div className="flex items-center gap-3">
                       <UserAvatar userObject={order.Users} sizeClass="w-12 h-12 text-sm" />
@@ -489,11 +506,11 @@ const CartItems = () => {
                     <div className="flex gap-4 pt-2 border-t border-[var(--border)]">
                       <div>
                         <span className="text-xs text-[var(--muted-foreground)] block">ETA</span>
-                        <span className="text-sm font-bold">~ {etaInfo.min} min</span>
+                        <span className="badge badge-secondary text-sm tabular-nums">~ {etaInfo.min} min</span>
                       </div>
                       <div>
                         <span className="text-xs text-[var(--muted-foreground)] block">Distance</span>
-                        <span className="text-sm font-bold">{etaInfo.km} km</span>
+                        <span className="text-sm font-semibold tabular-nums">{etaInfo.km} km</span>
                       </div>
                     </div>
                   )}
@@ -502,8 +519,8 @@ const CartItems = () => {
 
               {/* Map View */}
               {['ontheway', 'picked_up'].includes(statusLower) && (
-                <div className="rounded-3xl overflow-hidden border border-[var(--border)] shadow-sm bg-[var(--card)] p-1">
-                  <div ref={mapRef} className="w-full h-80 rounded-2xl" />
+                <div className="rounded-2xl overflow-hidden border border-[var(--border)] shadow-sm bg-[var(--card)]">
+                  <div ref={mapRef} className="w-full h-80" />
                 </div>
               )}
 
@@ -512,12 +529,14 @@ const CartItems = () => {
                 <div className="space-y-4">
                   <button
                     onClick={toggleChat}
-                    className="w-full md:w-auto px-6 py-3 font-semibold rounded-xl bg-neutral-900 text-white dark:bg-[var(--muted)] dark:text-[var(--muted-foreground)] hover:opacity-90 transition"
+                    aria-expanded={chatOpen}
+                    className="btn btn-lg btn-ink w-full md:w-auto"
                   >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     {chatOpen ? 'Hide Chat' : 'Chat with Delivery Partner'}
                   </button>
                   {chatOpen && (
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
+                    <div className="card">
                       <div className="max-h-64 overflow-y-auto p-4 flex flex-col gap-3">
                         {messages.length === 0 && (
                           <p className="text-sm text-[var(--muted-foreground)] text-center py-4">Say hi to your delivery partner.</p>
@@ -526,7 +545,7 @@ const CartItems = () => {
                           const me = m.from === 'customer';
                           return (
                             <div key={i} className={`flex ${me ? 'justify-end' : 'justify-start'}`}>
-                              <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${me ? 'bg-[var(--primary)] text-[var(--primary-foreground)] rounded-br-none' : 'bg-[var(--muted)]/60 text-[var(--foreground)] rounded-bl-none'}`}>
+                              <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${me ? 'bg-[var(--primary)] text-[var(--primary-foreground)] rounded-br-none' : 'bg-[var(--muted)] text-[var(--foreground)] rounded-bl-none'}`}>
                                 {m.text}
                               </div>
                             </div>
@@ -540,9 +559,10 @@ const CartItems = () => {
                           onChange={(e) => setChatInput(e.target.value)}
                           onKeyDown={(e) => { if (e.key === 'Enter') sendMessage(); }}
                           placeholder="Type a message..."
-                          className="flex-1 bg-transparent px-4 py-2.5 rounded-xl border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 text-sm"
+                          aria-label="Message"
+                          className="input flex-1 text-sm"
                         />
-                        <button onClick={sendMessage} className="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-95 transition">Send</button>
+                        <button onClick={sendMessage} className="btn btn-primary">Send</button>
                       </div>
                     </div>
                   )}
@@ -551,11 +571,11 @@ const CartItems = () => {
 
               {/* Delivered driver details */}
               {String(order.status || '').toLowerCase() === 'delivered' && (
-                <div className="border border-[var(--border)] rounded-3xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm space-y-4">
+                <div className="card p-6 space-y-4">
                   <div className="flex items-center gap-4">
                     <UserAvatar userObject={order.Users} sizeClass="w-16 h-16 text-sm" />
                     <div>
-                      <h3 className="text-lg font-bold">Delivered Successfully!</h3>
+                      <h3 className="text-lg font-semibold flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-[var(--success)]" aria-hidden="true" />Delivered Successfully!</h3>
                       <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
                         Delivered by {[order.Users?.first_name, order.Users?.last_name].filter(Boolean).join(' ') || 'Delivery Partner'}
                       </p>
@@ -569,8 +589,8 @@ const CartItems = () => {
 
               {/* Pending / Accepted / Placed / Ordered message */}
               {isPreparing && (
-                <div className="border border-[var(--border)] rounded-3xl p-10 bg-[var(--card)]/40 text-center space-y-3">
-                  <div className="w-16 h-16 rounded-full bg-[var(--muted)] flex items-center justify-center mx-auto mb-2 text-xl">⏳</div>
+                <div className="border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)] text-center space-y-3">
+                  <div className="w-16 h-16 rounded-full bg-[var(--warning-soft)] text-[var(--warning-soft-foreground)] flex items-center justify-center mx-auto mb-2"><Clock className="h-7 w-7" aria-hidden="true" /></div>
                   <h3 className="text-lg font-semibold">Preparing Your Order</h3>
                   <p className="text-sm text-[var(--muted-foreground)] max-w-md mx-auto">
                     The shop is preparing your items. A delivery partner will appear here with live route tracking as soon as they pick it up!
@@ -580,8 +600,8 @@ const CartItems = () => {
 
               {/* Cancelled message */}
               {statusLower === 'cancelled' && (
-                <div className="border border-[var(--border)] rounded-3xl p-10 bg-[var(--card)]/40 text-center space-y-3">
-                  <div className="w-16 h-16 rounded-full bg-[var(--muted)] flex items-center justify-center mx-auto mb-2 text-xl">❌</div>
+                <div className="border border-dashed border-[var(--input)] rounded-2xl p-10 bg-[var(--card)] text-center space-y-3">
+                  <div className="w-16 h-16 rounded-full bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)] flex items-center justify-center mx-auto mb-2"><XCircle className="h-7 w-7" aria-hidden="true" /></div>
                   <h3 className="text-lg font-semibold">Order Cancelled</h3>
                   <p className="text-sm text-[var(--muted-foreground)] max-w-md mx-auto">
                     This order was cancelled. Please check with support or place a new order.
@@ -594,14 +614,14 @@ const CartItems = () => {
             <div className="space-y-6">
 
               {/* Reorder and Scheduling Actions */}
-              <div className="border border-[var(--border)] rounded-3xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm space-y-4">
-                <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+              <div className="card p-6 space-y-4">
+                <h3 className="eyebrow">
                   Order Actions
                 </h3>
                 <button
                   disabled={reordering}
                   onClick={reorderNow}
-                  className="w-full py-3 font-semibold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-60 transition text-sm"
+                  className="btn btn-lg btn-primary btn-block"
                 >
                   {reordering ? 'Reordering…' : 'Reorder These Items'}
                 </button>
@@ -612,7 +632,7 @@ const CartItems = () => {
                     <select
                       value={scheduleDays}
                       onChange={(e) => setScheduleDays(Number(e.target.value) || 7)}
-                      className="flex-1 border border-[var(--border)] rounded-xl px-3 py-2 bg-[var(--card)] text-sm focus:outline-none"
+                      className="input flex-1 text-sm"
                     >
                       <option value={7}>Every 7 days</option>
                       <option value={14}>Every 14 days</option>
@@ -621,21 +641,21 @@ const CartItems = () => {
                     {scheduled ? (
                       <button
                         onClick={cancelSchedule}
-                        className="px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold hover:bg-[var(--muted)] transition"
+                        className="btn btn-sm btn-outline"
                       >
                         Cancel
                       </button>
                     ) : (
                       <button
                         onClick={saveSchedule}
-                        className="px-3 py-2 rounded-xl border border-[var(--border)] text-xs font-semibold hover:bg-[var(--muted)] transition"
+                        className="btn btn-sm btn-outline"
                       >
                         Schedule
                       </button>
                     )}
                   </div>
                   {scheduled && (
-                    <p className="text-[11px] text-[var(--muted-foreground)] bg-[var(--muted)]/40 p-2 rounded-lg">
+                    <p className="text-xs text-[var(--info-soft-foreground)] bg-[var(--info-soft)] p-2.5 rounded-[var(--radius-md)]">
                       Scheduled next: {new Date(scheduled.nextAt).toLocaleDateString()} (every {scheduled.frequencyDays} days)
                     </p>
                   )}
@@ -643,11 +663,11 @@ const CartItems = () => {
               </div>
 
               {/* Details card */}
-              <div className="border border-[var(--border)] rounded-3xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm space-y-6">
+              <div className="card p-6 space-y-6">
 
                 {/* Customer Details */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Customer Details
                   </h3>
                   <div>
@@ -669,7 +689,7 @@ const CartItems = () => {
 
                 {/* Shop Details */}
                 <div className="border-t border-[var(--border)] pt-5 space-y-3">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Shop Details
                   </h3>
                   <div>
@@ -688,7 +708,7 @@ const CartItems = () => {
 
                 {/* Order Items */}
                 <div className="border-t border-[var(--border)] pt-5 space-y-3">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Order Items
                   </h3>
                   <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
@@ -699,10 +719,10 @@ const CartItems = () => {
                         className="flex items-center justify-between text-sm gap-4 group hover:no-underline"
                       >
                         <div className="truncate text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
-                          <span className="font-semibold text-xs bg-[var(--muted)] px-1.5 py-0.5 rounded mr-1.5">{item.quantity}x</span>
+                          <span className="font-semibold text-xs bg-[var(--muted)] px-1.5 py-0.5 rounded mr-1.5 tabular-nums">{item.quantity}x</span>
                           {item.Items?.name || 'Item'}
                         </div>
-                        <div className="font-semibold shrink-0 text-[var(--muted-foreground)]">
+                        <div className="font-semibold shrink-0 text-[var(--muted-foreground)] tabular-nums">
                           ₹{(item.Items?.price || 0) * (item.quantity || 1)}
                         </div>
                       </Link>
@@ -715,18 +735,18 @@ const CartItems = () => {
 
                 {/* Bill Summary */}
                 <div className="border-t border-[var(--border)] pt-5 space-y-2">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Bill Summary
                   </h3>
-                  <div className="space-y-1 text-sm text-[var(--muted-foreground)]">
+                  <div className="space-y-1 text-sm text-[var(--muted-foreground)] tabular-nums">
                     <div className="flex justify-between">
                       <span>Subtotal ({bill.itemCount} items)</span>
                       <span>₹{bill.subtotal.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
                   <div className="border-t border-[var(--border)] pt-3 flex justify-between items-center">
-                    <span className="text-sm font-bold text-[var(--foreground)]">Amount Paid</span>
-                    <span className="text-xl font-black text-[var(--foreground)]">
+                    <span className="text-sm font-semibold text-[var(--foreground)]">Amount Paid</span>
+                    <span className="text-xl font-semibold tabular-nums text-[var(--foreground)]">
                       ₹{bill.paid.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -743,12 +763,12 @@ const CartItems = () => {
 
       {/* Modals */}
       {typeof document !== 'undefined' && alertConfig && createPortal(
-        <div className="fixed inset-0 flex items-center justify-center z-[10000] bg-black/60">
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-xl max-w-sm w-full mx-4 border border-[var(--border)] max-h-[90vh] overflow-y-auto">
-            <p className="text-sm font-medium mb-6 text-center">{alertConfig.message}</p>
+        <div className="modal-backdrop flex items-center justify-center p-4">
+          <div ref={alertModalRef} role="alertdialog" aria-modal="true" aria-describedby="order-alert-msg" tabIndex={-1} className="modal-panel p-6 max-w-sm w-full max-h-[90vh] overflow-y-auto">
+            <p id="order-alert-msg" className="text-sm font-medium mb-6 text-center">{alertConfig.message}</p>
             <button
               onClick={() => setAlertConfig(null)}
-              className="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition"
+              className="btn btn-primary btn-block"
             >
               OK
             </button>
@@ -758,19 +778,19 @@ const CartItems = () => {
       )}
 
       {typeof document !== 'undefined' && confirmConfig && createPortal(
-        <div className="fixed inset-0 flex items-center justify-center z-[10000] bg-black/60">
-          <div className="bg-[var(--card)] text-[var(--card-foreground)] p-6 rounded-2xl shadow-xl max-w-sm w-full mx-4 border border-[var(--border)] max-h-[90vh] overflow-y-auto">
-            <p className="text-sm font-medium mb-6 text-center">{confirmConfig.message}</p>
+        <div className="modal-backdrop flex items-center justify-center p-4">
+          <div ref={confirmModalRef} role="alertdialog" aria-modal="true" aria-describedby="order-confirm-msg" tabIndex={-1} className="modal-panel p-6 max-w-sm w-full max-h-[90vh] overflow-y-auto">
+            <p id="order-confirm-msg" className="text-sm font-medium mb-6 text-center">{confirmConfig.message}</p>
             <div className="flex gap-3">
               <button
                 onClick={confirmConfig.onCancel}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--muted)] text-[var(--muted-foreground)] font-semibold hover:bg-[var(--muted)]/80 transition border border-[var(--border)]"
+                className="btn btn-outline flex-1"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmConfig.onConfirm}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition"
+                className="btn btn-primary flex-1"
               >
                 Confirm
               </button>

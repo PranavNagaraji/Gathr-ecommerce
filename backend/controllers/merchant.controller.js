@@ -161,7 +161,7 @@ const uploadItemImagesAndUpdate = async (images, shopId, itemId) => {
       .select("*")
       .eq("id", itemId)
       .single();
-    if (item) {
+    if (item && redisClient.isReady) {
       await redisClient.json.set(`product:${item.id}`, "$", {
         id: item.id,
         name: item.name ?? "",

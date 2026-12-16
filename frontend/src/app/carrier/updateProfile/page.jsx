@@ -7,6 +7,7 @@ import { useUser, useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import AddressMapPicker from '@/components/shared/AddressMapPicker';
+import { textFieldSx, primaryButtonSx } from '@/components/theme/muiSx';
 
 export default function UpdateCarrier() {
     const { user } = useUser();
@@ -148,8 +149,8 @@ export default function UpdateCarrier() {
 
     return (
         <Box className="flex justify-center items-center min-h-screen bg-[var(--background)] text-[var(--foreground)] p-6 md:p-10">
-            <Paper className="w-full max-w-5xl p-8 md:p-10 rounded-3xl shadow-lg border border-[var(--border)]" style={{ background: 'var(--card)', color: 'var(--card-foreground)' }}>
-                <Typography variant="h4" className="text-center mb-8 font-bold" component="h1" sx={{ color: 'var(--foreground)' }}>
+            <Paper elevation={0} className="w-full max-w-5xl p-6 md:p-10 rounded-2xl border border-[var(--border)]" style={{ background: 'var(--card)', color: 'var(--card-foreground)', boxShadow: 'var(--elev-3)' }}>
+                <Typography variant="h4" className="font-display text-center" component="h1" sx={{ mb: 4, color: 'var(--foreground)', fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.015em' }}>
                     Update Carrier
                 </Typography>
 
@@ -162,14 +163,7 @@ export default function UpdateCarrier() {
                             fullWidth
                             variant="outlined"
                             disabled
-                            InputLabelProps={{ style: { color: 'var(--muted-foreground)' } }}
-                            inputProps={{ style: { color: 'var(--card-foreground)' } }}
-                            sx={{
-                                '& .MuiInputLabel-root': { color: 'var(--muted-foreground)', fontFamily: 'inherit' },
-                                '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ring)' },
-                                '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: 'var(--foreground)' }
-                            }}
+                            sx={textFieldSx}
                         />
 
                         <TextField
@@ -180,13 +174,7 @@ export default function UpdateCarrier() {
                             fullWidth
                             variant="outlined"
                             required
-                            InputLabelProps={{ style: { color: 'var(--muted-foreground)' } }}
-                            inputProps={{ style: { color: 'var(--card-foreground)' } }}
-                            sx={{
-                                '& .MuiInputLabel-root': { color: 'var(--muted-foreground)', fontFamily: 'inherit' },
-                                '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ring)' }
-                            }}
+                            sx={textFieldSx}
                         />
 
                         <TextField
@@ -195,18 +183,11 @@ export default function UpdateCarrier() {
                             fullWidth
                             variant="outlined"
                             disabled
-                            InputLabelProps={{ style: { color: 'var(--muted-foreground)' } }}
-                            inputProps={{ style: { color: 'var(--card-foreground)' } }}
-                            sx={{
-                                '& .MuiInputLabel-root': { color: 'var(--muted-foreground)', fontFamily: 'inherit' },
-                                '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border)' },
-                                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ring)' },
-                                '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: 'var(--foreground)' }
-                            }}
+                            sx={textFieldSx}
                         />
 
                         <TextField
-                            label="Bank Account Number *"
+                            label="Bank Account Number"
                             value={form.bankAccount}
                             name="bankAccount"
                             onChange={(e) => {
@@ -216,18 +197,13 @@ export default function UpdateCarrier() {
                             fullWidth
                             variant="outlined"
                             required
-                            inputProps={{ style: { color: 'var(--card-foreground)' }, inputMode: 'numeric' }}
-                            InputLabelProps={{ style: { color: 'var(--muted-foreground)' } }}
+                            inputProps={{ inputMode: 'numeric' }}
                             error={!!bankAccountError}
                             helperText={bankAccountError || 'Required: 9\u201318 digits'}
-                            sx={{
-                                '& .MuiInputLabel-root': { color: 'var(--muted-foreground)', fontFamily: 'inherit' },
-                                '& .MuiOutlinedInput-notchedOutline': { borderColor: bankAccountError ? 'rgb(239 68 68)' : 'var(--border)' },
-                                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ring)' }
-                            }}
+                            sx={textFieldSx}
                         />
 
-                        <Button type="submit" variant="contained" fullWidth style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                        <Button type="submit" variant="contained" fullWidth sx={{ ...primaryButtonSx, py: 1.5, fontSize: '1rem' }}>
                             Update Carrier
                         </Button>
                     </form>
@@ -238,7 +214,7 @@ export default function UpdateCarrier() {
                             type="button"
                             onClick={handleFetchCurrentLocation}
                             disabled={fetchingLocation}
-                            className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--muted)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 text-sm"
+                            className="btn btn-outline btn-block"
                         >
                             {fetchingLocation ? "Fetching Location..." : "Use Current Location"}
                         </button>

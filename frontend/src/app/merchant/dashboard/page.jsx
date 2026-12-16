@@ -1,105 +1,15 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import ReactDOM from "react-dom";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import AnimatedButton from "@/components/ui/AnimatedButton";
 import { motion, AnimatePresence } from "framer-motion";
+import CanvasBarChart from "@/components/charts/CanvasBarChart";
+import useModalA11y from "@/components/ui/useModalA11y";
 
-// Lightweight canvas bar chart (no external deps)
-function CanvasBarChart({ labels = [], values = [], height = 160, color = undefined, grid = true }) {
-    const canvasRef = useRef(null);
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const parent = canvas.parentElement;
-        const dpr = window.devicePixelRatio || 1;
-        const widthCss = Math.max(300, parent.clientWidth);
-        const heightCss = height;
-        canvas.width = Math.floor(widthCss * dpr);
-        canvas.height = Math.floor(heightCss * dpr);
-        canvas.style.width = widthCss + "px";
-        canvas.style.height = heightCss + "px";
-        const ctx = canvas.getContext("2d");
-        ctx.scale(dpr, dpr);
-
-        // Resolve theme color var(--primary) to actual color
-        let barColor = color;
-        if (!barColor) {
-            const tmp = document.createElement('div');
-            tmp.style.background = 'var(--primary)';
-            document.body.appendChild(tmp);
-            barColor = getComputedStyle(tmp).backgroundColor || '#4f46e5';
-            tmp.remove();
-        }
-        const axisColor = getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground') || 'rgba(0,0,0,0.5)';
-
-        // Padding and sizes
-        const padL = 28, padR = 12, padT = 12, padB = 22;
-        const w = widthCss - padL - padR;
-        const h = heightCss - padT - padB;
-
-        // Background
-        ctx.clearRect(0, 0, widthCss, heightCss);
-
-        // Grid
-        const maxVal = Math.max(1, ...values);
-        if (grid) {
-            ctx.strokeStyle = 'rgba(127,127,127,0.18)';
-            ctx.lineWidth = 1;
-            const gridLines = 4;
-            for (let i = 0; i <= gridLines; i++) {
-                const y = padT + (h * i) / gridLines;
-                ctx.beginPath();
-                ctx.moveTo(padL, y);
-                ctx.lineTo(padL + w, y);
-                ctx.stroke();
-            }
-        }
-
-        // Bars
-        const n = values.length || 1;
-        const gap = 8;
-        const bw = Math.max(6, (w - gap * (n - 1)) / n);
-        ctx.fillStyle = barColor;
-        for (let i = 0; i < n; i++) {
-            const v = values[i] || 0;
-            const x = padL + i * (bw + gap);
-            const hh = Math.max(4, (v / maxVal) * h);
-            const y = padT + h - hh;
-            ctx.beginPath();
-            ctx.roundRect(x, y, bw, hh, 4);
-            ctx.fill();
-        }
-
-        // X labels
-        ctx.fillStyle = axisColor.trim() || '#6b7280';
-        ctx.font = '10px system-ui, -apple-system, Segoe UI, Roboto';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        for (let i = 0; i < n; i++) {
-            const x = padL + i * (bw + gap) + bw / 2;
-            ctx.fillText(String(labels[i] || ''), x, padT + h + 6);
-        }
-    }, [labels, values, height, color]);
-
-    // Resize handler
-    useEffect(() => {
-        const ro = new ResizeObserver(() => {
-            const c = canvasRef.current;
-            if (!c) return;
-            // retrigger draw by changing a state? Simpler: force reflow by toggling width style
-            c.style.width = c.parentElement.clientWidth + 'px';
-        });
-        const parent = canvasRef.current?.parentElement;
-        if (parent) ro.observe(parent);
-        return () => ro.disconnect();
-    }, []);
-
-    return <canvas ref={canvasRef} />;
-}
 
 // Simple CSV exporter
 function exportCSV(filename, headerRow, rows) {
@@ -143,6 +53,7 @@ export default function Dashboard() {
         }
         document.body.style.overflow = "";
     }, [confirmDeactivateOpen]);
+    const deactivateModalRef = useModalA11y(confirmDeactivateOpen, () => setConfirmDeactivateOpen(false), { lockScroll: false });
 
     // Items are fetched to power low-stock warnings and performance, not listed here
     const [loading, setLoading] = useState(true);
@@ -237,7 +148,8 @@ export default function Dashboard() {
             try {
                 setOrdersLoading(true);
                 const token = await getToken();
-                const pageSize = 500;
+                // The backend returns at most 50 orders per page, so page until its reported total is reached
+                const pageSize = 50;
                 let page = 1;
                 const all = [];
                 for (let i = 0; i < 100; i++) { // safety cap
@@ -247,7 +159,8 @@ export default function Dashboard() {
                     );
                     const arr = Array.isArray(res?.data?.carts) ? res.data.carts : [];
                     all.push(...arr);
-                    if (arr.length < pageSize) break;
+                    const total = Number(res?.data?.total) || 0;
+                    if (arr.length === 0 || all.length >= total) break;
                     page += 1;
                 }
                 setOrders(all);
@@ -533,24 +446,31 @@ export default function Dashboard() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+                    transition={{ duration: 0.15 }}
+                    className="modal-backdrop flex items-center justify-center p-4"
                 >
                     <motion.div
-                        initial={{ y: 20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        exit={{ y: 20, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="fixed top-1/2 left-1/2 z-[10000] w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-2xl"
+                        ref={deactivateModalRef}
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="deactivate-title"
+                        aria-describedby="deactivate-desc"
+                        tabIndex={-1}
+                        initial={{ y: 8, opacity: 0, scale: 0.98 }}
+                        animate={{ y: 0, opacity: 1, scale: 1 }}
+                        exit={{ y: 8, opacity: 0, scale: 0.98 }}
+                        transition={{ duration: 0.2, ease: [0.05, 0.7, 0.1, 1] }}
+                        className="modal-panel w-full max-w-md p-6"
                     >
-                        <h3 className="text-lg font-semibold text-[var(--foreground)]">Confirm shop deactivation</h3>
-                        <p className="mt-3 text-sm leading-6 text-[var(--muted-foreground)]">
+                        <h3 id="deactivate-title" className="text-lg font-semibold text-[var(--foreground)]">Confirm shop deactivation</h3>
+                        <p id="deactivate-desc" className="mt-3 text-sm leading-6 text-[var(--muted-foreground)]">
                             Marking your shop as inactive will hide it from customers and block new orders. Continue?
                         </p>
                         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
                             <button
                                 type="button"
                                 onClick={cancelDeactivate}
-                                className="rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-sm text-[var(--foreground)] transition hover:bg-[var(--muted)]/60"
+                                className="btn btn-outline"
                             >
                                 Cancel
                             </button>
@@ -558,7 +478,7 @@ export default function Dashboard() {
                                 type="button"
                                 onClick={confirmDeactivate}
                                 disabled={shopStatus.updating}
-                                className="rounded-full bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--destructive)]/90 disabled:opacity-60"
+                                className="btn btn-destructive"
                             >
                                 Deactivate shop
                             </button>
@@ -581,15 +501,15 @@ export default function Dashboard() {
             >
                 <div className="w-full max-w-7xl mx-auto">
                     {banInfo.banned && (
-                        <div className="mb-4 p-4 rounded-lg border border-[var(--border)] bg-[color-mix(in_oklab,var(--destructive),white_90%)] text-[var(--destructive)]">
+                        <div role="alert" className="mb-4 p-4 rounded-xl border border-[var(--destructive)]/25 bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)]">
                             <div className="font-semibold">Your shop is currently banned.</div>
                             {banInfo.reason && <div className="text-sm mt-1">Reason: {String(banInfo.reason)}</div>}
-                            <a href="/about" className="inline-block mt-2 text-xs underline">Contact support</a>
+                            <a href="/about" className="inline-block mt-2 text-xs font-medium underline underline-offset-2">Contact support</a>
                         </div>
                     )}
                     <div className="mt-12 flex flex-col md:flex-row justify-between md:items-center gap-4">
                         <motion.h1
-                            className="text-3xl md:text-4xl font-bold tracking-tight"
+                            className="font-display text-3xl md:text-4xl font-semibold tracking-tight"
                             initial={{ opacity: 0, y: 6 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.25 }}
@@ -597,7 +517,7 @@ export default function Dashboard() {
                             Merchant Dashboard
                         </motion.h1>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                            <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-sm">
+                            <div className="card flex items-center gap-3 rounded-xl px-4 py-3">
                                 <button
                                     type="button"
                                     role="switch"
@@ -605,13 +525,14 @@ export default function Dashboard() {
                                     aria-label="Toggle shop active status"
                                     onClick={handleShopStatusToggle}
                                     disabled={shopStatus.loading || shopStatus.updating}
-                                    className={`relative h-7 w-12 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 ${!shopStatus.loading && shopStatus.active ? "bg-emerald-600" : "bg-[var(--muted)]"
+                                    className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ease-standard disabled:cursor-not-allowed disabled:opacity-60 ${!shopStatus.loading && shopStatus.active ? "bg-[var(--success)]" : "bg-[var(--input)]"
                                         }`}
                                 >
                                     <span
-                                        className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${!shopStatus.loading && shopStatus.active
-                                                ? "left-[22px]"
-                                                : "left-1"
+                                        aria-hidden="true"
+                                        className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-standard ${!shopStatus.loading && shopStatus.active
+                                                ? "translate-x-5"
+                                                : "translate-x-0"
                                             }`}
                                     />
                                 </button>
@@ -620,7 +541,7 @@ export default function Dashboard() {
                                         className={`text-sm font-semibold ${shopStatus.loading
                                                 ? "text-[var(--muted-foreground)]"
                                                 : shopStatus.active
-                                                    ? "text-emerald-600"
+                                                    ? "text-[var(--success)]"
                                                     : "text-[var(--muted-foreground)]"
                                             }`}
                                     >
@@ -653,29 +574,29 @@ export default function Dashboard() {
                     {/* Analytics Cards */}
                     <motion.div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}>
                         {[
-                            { label: 'Revenue', value: `₹${totalRevenue.toLocaleString('en-IN')}` },
+                            { label: 'Revenue', value: `₹${totalRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
                             { label: 'Orders', value: ordersLoading ? '…' : String(ordersCount) },
                             { label: 'AOV', value: `₹${aov.toFixed(0).toLocaleString('en-IN')}` },
                             { label: 'Items Sold', value: String(itemsSold) },
                         ].map((c) => (
-                            <motion.div key={c.label} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                            <motion.div key={c.label} variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4">
                                 <div className="text-sm text-[var(--muted-foreground)]">{c.label}</div>
-                                <div className="mt-1 text-2xl font-bold">{c.value}</div>
+                                <div className="mt-1 text-2xl font-semibold tabular-nums">{c.value}</div>
                             </motion.div>
                         ))}
                     </motion.div>
 
                     {/* Performance with range selector */}
-                    <motion.div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4" initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25 }}>
+                    <motion.div className="card mt-6 p-4" initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.25 }}>
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-semibold">Performance</h2>
                             <div className="flex items-center gap-3">
-                                <div className="inline-flex items-center gap-1 border border-[var(--border)] rounded-md overflow-hidden">
+                                <div role="group" aria-label="Revenue range" className="inline-flex items-center rounded-[var(--radius-md)] bg-[var(--muted)] p-0.5">
                                     {['7d', '30d', 'all'].map(r => (
-                                        <button key={r} onClick={() => setRevenueRange(r)} className={`text-xs px-2 py-1 ${revenueRange === r ? 'bg-[var(--muted)]' : ''}`}>{r.toUpperCase()}</button>
+                                        <button key={r} onClick={() => setRevenueRange(r)} aria-pressed={revenueRange === r} className={`text-xs font-medium px-2.5 h-7 rounded-[calc(var(--radius-md)-2px)] transition-colors duration-150 ${revenueRange === r ? 'bg-[var(--card)] text-[var(--foreground)] shadow-xs' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`}>{r.toUpperCase()}</button>
                                     ))}
                                 </div>
-                                <button className="text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--muted)]" onClick={() => {
+                                <button className="btn btn-sm btn-outline h-7 px-2.5 text-xs" onClick={() => {
                                     const allRows = Array.from(revenueByDate.entries())
                                         .sort((a, b) => a[0].localeCompare(b[0]))
                                         .map(([key, value]) => [new Date(key).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), value]);
@@ -692,7 +613,7 @@ export default function Dashboard() {
                                 <div className="text-sm text-[var(--muted-foreground)] mb-2">Top items</div>
                                 <motion.div className="flex flex-wrap gap-2" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}>
                                     {topItems.map((it, idx) => (
-                                        <motion.span key={`${it.name}-${idx}`} variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }} className="text-xs px-3 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
+                                        <motion.span key={`${it.name}-${idx}`} variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }} className="badge badge-muted">
                                             {it.name} · {it.qty}
                                         </motion.span>
                                     ))}
@@ -704,23 +625,26 @@ export default function Dashboard() {
                     {/* Bento Grid */}
                     <motion.div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-4" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}>
                         {/* Orders tile */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 flex flex-col justify-between lg:col-span-1">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 flex flex-col justify-between lg:col-span-1">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-base font-semibold">Orders</h3>
-                                {pendingCount > 0 && <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-[color-mix(in_oklab,var(--success),white_85%)] text-[var(--success)]">{pendingCount} pending</span>}
+                                {pendingCount > 0 && <span className="badge badge-warning tabular-nums">{pendingCount} pending</span>}
                             </div>
-                            <div className="mt-2 text-4xl font-extrabold tracking-tight">{pendingCount}</div>
+                            <div>
+                                <div className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">{pendingCount}</div>
+                                <p className="text-sm text-[var(--muted-foreground)]">{pendingCount === 1 ? "order waiting for you" : pendingCount > 1 ? "orders waiting for you" : "No orders waiting right now"}</p>
+                            </div>
                             <div className="mt-3">
                                 <AnimatedButton as="a" href="/merchant/allOrders" size="md" rounded="lg" variant="white">Review Orders</AnimatedButton>
                             </div>
                         </motion.div>
 
                         {/* Best Performing Items */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-2">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-2">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Best Performing Items</h3>
                                 <div className="flex items-center gap-3">
-                                    <button className="text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--muted)]" onClick={() => {
+                                    <button className="btn btn-sm btn-outline h-7 px-2.5 text-xs" onClick={() => {
                                         const rows = topItems.map(it => [it.name, it.qty, Math.round(it.revenue)]);
                                         exportCSV('top_items.csv', ['Item', 'Qty', 'Revenue'], rows);
                                     }}>Export CSV</button>
@@ -728,17 +652,17 @@ export default function Dashboard() {
                                 </div>
                             </div>
                             {topItems.length === 0 ? (
-                                <p className="text-sm text=[var(--muted-foreground)]">Not enough data yet.</p>
+                                <p className="text-sm text-[var(--muted-foreground)]">Not enough data yet.</p>
                             ) : (
                                 <ul className="divide-y divide-[var(--border)]">
                                     {topItems.map((it, idx) => (
                                         <motion.li key={idx} className="flex items-center justify-between py-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
                                             <div className="flex items-center gap-3">
-                                                <span className="text-xs w-6 h-6 grid place-items-center rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">{idx + 1}</span>
+                                                <span className="text-xs w-6 h-6 grid place-items-center rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold tabular-nums">{idx + 1}</span>
                                                 <span className="font-medium">{it.name}</span>
                                             </div>
                                             <div className="flex items-center gap-4 text-sm">
-                                                <span className="text-[var(--muted-foreground)]">Qty {it.qty}</span>
+                                                <span className="text-[var(--muted-foreground)] tabular-nums">Qty {it.qty}</span>
                                                 <span className="font-semibold">₹{Math.round(it.revenue).toLocaleString('en-IN')}</span>
                                             </div>
                                         </motion.li>
@@ -748,7 +672,7 @@ export default function Dashboard() {
                         </motion.div>
 
                         {/* Low Stock Warnings */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-1">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-1">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Low Stock</h3>
                                 <span className="text-xs text-[var(--muted-foreground)]">≤ {Number(lowThreshold) || 5} units</span>
@@ -760,7 +684,7 @@ export default function Dashboard() {
                                     {lowStockItems.map((it) => (
                                         <motion.li key={it.id} className="flex items-center justify-between text-sm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
                                             <span className="truncate max-w-[60%]">{it.name}</span>
-                                            <span className={`px-2 py-0.5 rounded-full border text-xs ${(it.quantity || 0) <= 2 ? 'bg-[color-mix(in_oklab,var(--destructive),white_85%)] text-[var(--destructive)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)]'}`}>Qty {it.quantity}</span>
+                                            <span className={`badge tabular-nums ${(it.quantity || 0) <= 2 ? 'badge-destructive' : 'badge-warning'}`}>Qty {it.quantity}</span>
                                         </motion.li>
                                     ))}
                                 </ul>
@@ -768,7 +692,7 @@ export default function Dashboard() {
                         </motion.div>
 
                         {/* Out-of-stock Soon (prediction) */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-1">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-1">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Out-of-stock Soon</h3>
                                 <span className="text-xs text-[var(--muted-foreground)]">Predicted ≤ 7 days</span>
@@ -780,7 +704,7 @@ export default function Dashboard() {
                                     {oosSoon.map((it) => (
                                         <motion.li key={it.id} className="flex items-center justify-between text-sm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
                                             <span className="truncate max-w-[60%]">{it.name}</span>
-                                            <span className="px-2 py-0.5 rounded-full border text-xs bg-[var(--muted)] text-[var(--muted-foreground)]">{it.daysLeft}d</span>
+                                            <span className="badge badge-warning tabular-nums">{it.daysLeft}d</span>
                                         </motion.li>
                                     ))}
                                 </ul>
@@ -788,11 +712,11 @@ export default function Dashboard() {
                         </motion.div>
 
                         {/* Payment Mix */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-2">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-2">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Payment Mix</h3>
                                 <div className="flex items-center gap-3">
-                                    <button className="text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--muted)]" onClick={() => {
+                                    <button className="btn btn-sm btn-outline h-7 px-2.5 text-xs" onClick={() => {
                                         const rows = paymentDistribution.entries.map(([k, v]) => [k, v, Math.round((v / paymentDistribution.total) * 100)]);
                                         exportCSV('payment_mix.csv', ['Method', 'Count', 'Percent'], rows);
                                     }}>Export CSV</button>
@@ -803,10 +727,10 @@ export default function Dashboard() {
                                 <p className="text-sm text-[var(--muted-foreground)]">No completed payments yet.</p>
                             ) : (
                                 <div className="space-y-3">
-                                    <div className="flex w-full h-3 rounded-full overflow-hidden border border-[var(--border)]">
+                                    <div className="flex w-full h-3 gap-0.5 rounded-full overflow-hidden bg-[var(--muted)]">
                                         {paymentDistribution.entries.map(([k, v], i) => {
                                             const pct = Math.round((v / paymentDistribution.total) * 100);
-                                            const hues = ["var(--primary)", "oklch(75% 0.12 240)", "oklch(70% 0.1 180)", "oklch(80% 0.1 60)"];
+                                            const hues = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
                                             return <div key={k} style={{ width: `${pct}%`, background: hues[i % hues.length] }} />
                                         })}
                                     </div>
@@ -814,7 +738,7 @@ export default function Dashboard() {
                                         {paymentDistribution.entries.map(([k, v], i) => {
                                             const pct = Math.round((v / paymentDistribution.total) * 100);
                                             return <span key={k} className="inline-flex items-center gap-2">
-                                                <span className="w-3 h-3 rounded-full" style={{ background: i % 4 === 0 ? 'var(--primary)' : i % 4 === 1 ? 'oklch(75% 0.12 240)' : i % 4 === 2 ? 'oklch(70% 0.1 180)' : 'oklch(80% 0.1 60)' }} />
+                                                <span className="w-3 h-3 rounded-full" style={{ background: `var(--chart-${(i % 4) + 1})` }} />
                                                 {k.toUpperCase()} {pct}%
                                             </span>
                                         })}
@@ -824,7 +748,7 @@ export default function Dashboard() {
                         </motion.div>
 
                         {/* Order Status Mix */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-2">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-2">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Order Status</h3>
                                 <span className="text-xs text-[var(--muted-foreground)]">All orders</span>
@@ -833,10 +757,10 @@ export default function Dashboard() {
                                 <p className="text-sm text-[var(--muted-foreground)]">No orders yet.</p>
                             ) : (
                                 <div className="space-y-3">
-                                    <div className="flex w-full h-3 rounded-full overflow-hidden border border-[var(--border)]">
+                                    <div className="flex w-full h-3 gap-0.5 rounded-full overflow-hidden bg-[var(--muted)]">
                                         {statusDistribution.entries.map(([k, v], i) => {
                                             const pct = Math.round((v / statusDistribution.total) * 100);
-                                            const hues = ["oklch(80% 0.1 280)", "oklch(70% 0.1 330)", "oklch(80% 0.1 120)", "oklch(80% 0.1 40)"];
+                                            const hues = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
                                             return <div key={k} style={{ width: `${pct}%`, background: hues[i % hues.length] }} />
                                         })}
                                     </div>
@@ -844,7 +768,7 @@ export default function Dashboard() {
                                         {statusDistribution.entries.map(([k, v], i) => {
                                             const pct = Math.round((v / statusDistribution.total) * 100);
                                             return <span key={k} className="inline-flex items-center gap-2">
-                                                <span className="w-3 h-3 rounded-full" style={{ background: i % 4 === 0 ? 'oklch(80% 0.1 280)' : i % 4 === 1 ? 'oklch(70% 0.1 330)' : i % 4 === 2 ? 'oklch(80% 0.1 120)' : 'oklch(80% 0.1 40)' }} />
+                                                <span className="w-3 h-3 rounded-full" style={{ background: `var(--chart-${(i % 4) + 1})` }} />
                                                 {k.replace(/'/g, '').toUpperCase()} {pct}%
                                             </span>
                                         })}
@@ -854,7 +778,7 @@ export default function Dashboard() {
                         </motion.div>
 
                         {/* Orders over time (count) */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-2">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-2">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Orders over time</h3>
                                 <span className="text-xs text-[var(--muted-foreground)]">Last 7 days</span>
@@ -865,11 +789,11 @@ export default function Dashboard() {
                         </motion.div>
 
                         {/* Top categories */}
-                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 lg:col-span-2">
+                        <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="card p-4 lg:col-span-2">
                             <div className="flex items-center justify-between mb-2">
                                 <h3 className="text-base font-semibold">Top categories</h3>
                                 <div className="flex items-center gap-3">
-                                    <button className="text-xs px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--muted)]" onClick={() => {
+                                    <button className="btn btn-sm btn-outline h-7 px-2.5 text-xs" onClick={() => {
                                         const rows = topCategories.arr.map(([cat, qty]) => [cat, qty, Math.round((qty / (topCategories.total || 1)) * 100)]);
                                         exportCSV('top_categories.csv', ['Category', 'Qty', 'Percent'], rows);
                                     }}>Export CSV</button>
@@ -882,14 +806,14 @@ export default function Dashboard() {
                                 <div className="space-y-2">
                                     {topCategories.arr.map(([cat, qty], i) => {
                                         const pct = Math.round((qty / topCategories.total) * 100);
-                                        const hues = ["var(--primary)", "oklch(75% 0.12 240)", "oklch(70% 0.1 180)", "oklch(80% 0.1 60)", "oklch(80% 0.1 280)", "oklch(70% 0.1 330)"];
+                                        const hues = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--muted-foreground)"];
                                         return (
                                             <motion.div key={cat} className="flex items-center gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
                                                 <span className="w-16 text-xs truncate">{cat}</span>
-                                                <div className="flex-1 h-2 rounded-full overflow-hidden border border-[var(--border)]">
+                                                <div className="flex-1 h-2 rounded-full overflow-hidden bg-[var(--muted)]">
                                                     <div className="h-full" style={{ width: `${pct}%`, background: hues[i % hues.length] }} />
                                                 </div>
-                                                <span className="w-10 text-right text-xs">{pct}%</span>
+                                                <span className="w-10 text-right text-xs tabular-nums">{pct}%</span>
                                             </motion.div>
                                         );
                                     })}

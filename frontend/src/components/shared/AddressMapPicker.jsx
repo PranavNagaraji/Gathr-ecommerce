@@ -210,11 +210,11 @@ export default function AddressMapPicker({
             onFocus={() => predictions.length > 0 && setShowDropdown(true)}
             autoComplete="off"
             placeholder="Search for your address…"
-            className="w-full bg-[var(--card)] border border-[var(--border)] rounded-lg text-[var(--foreground)] text-sm px-3 py-2.5 pr-9 focus:outline-none focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)] transition-colors"
+            className="input w-full text-sm pr-9"
           />
           {isGeocoding && (
             <svg
-              className="absolute right-2.5 top-3 w-4 h-4 animate-spin text-[var(--muted-foreground)]"
+              className="absolute right-3 top-3.5 w-4 h-4 animate-spin text-[var(--muted-foreground)]"
               fill="none"
               viewBox="0 0 24 24"
             >
@@ -230,7 +230,7 @@ export default function AddressMapPicker({
 
         {/* Predictions dropdown */}
         {showDropdown && predictions.length > 0 && (
-          <div className="absolute left-0 right-0 top-full mt-1 z-[99999] bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl overflow-hidden">
+          <div className="menu absolute left-0 right-0 top-full mt-1 z-(--z-popover) overflow-hidden">
             {predictions.map((p, idx) => (
               <button
                 key={p.place_id}
@@ -241,7 +241,7 @@ export default function AddressMapPicker({
                 }`}
               >
                 <svg
-                  className="w-4 h-4 mt-0.5 shrink-0 text-green-500"
+                  className="w-4 h-4 mt-0.5 shrink-0 text-[var(--primary)]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -261,16 +261,16 @@ export default function AddressMapPicker({
 
       {/* ── Map ───────────────────────────────────────────────────────────── */}
       <div
-        className="relative rounded-xl overflow-hidden border border-[var(--border)]"
+        className="relative rounded-[var(--radius-lg)] overflow-hidden border border-[var(--border)]"
         style={{ height: mapHeight }}
       >
         {L ? (
           <div ref={mapDivRef} style={{ width: '100%', height: '100%' }} />
         ) : (
-          <div className="w-full h-full bg-[var(--muted)] animate-pulse" />
+          <div className="skeleton w-full h-full rounded-none" />
         )}
         {L && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] bg-black/70 text-white text-xs px-3 py-1.5 rounded-full pointer-events-none whitespace-nowrap backdrop-blur-sm">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-(--z-raised) bg-[var(--surface-inverse)]/85 text-[var(--surface-inverse-foreground)] text-xs font-medium px-3 py-1.5 rounded-full pointer-events-none whitespace-nowrap shadow-md">
            Click map or drag pin to set location
           </div>
         )}

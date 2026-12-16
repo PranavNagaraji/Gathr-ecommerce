@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useUser, useAuth } from '@clerk/nextjs';
 import axios from 'axios';
 import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
 import DeliveryRouteMap from '../../../../components/DeliveryRouteMap';
 import { toast } from 'react-hot-toast';
 import { io } from 'socket.io-client';
@@ -16,6 +17,7 @@ export default function AssignedDeliveryDetail() {
   const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   const [order, setOrder] = useState(null);
+  const [loadError, setLoadError] = useState(''); // set when the order can't be shown, so we stop "Loading…"
   const [carrierLocation, setCarrierLocation] = useState(null);
   const socketRef = useRef(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -99,10 +101,12 @@ export default function AssignedDeliveryDetail() {
         const found = list.find((o) => String(o.id) === String(params.order_id));
         if (found) {
           setOrder(found);
+        } else {
+          setLoadError('This order isn’t one of your active deliveries. It may already be delivered or assigned to someone else.');
         }
-        else toast.error('Order not found');
       } catch (err) {
         console.error(err);
+        setLoadError('Couldn’t load this delivery. Check your connection and try again.');
       }
     };
 
@@ -217,24 +221,34 @@ export default function AssignedDeliveryDetail() {
     <div className="min-h-screen p-4 md:p-8 bg-[var(--background)] text-[var(--foreground)]">
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            {order ? `Order #${shortId}` : 'Loading...'}
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            {order ? <>Order <span className="font-mono tabular-nums">#{shortId}</span></> : loadError ? <>Order <span className="font-mono tabular-nums">#{params.order_id}</span></> : 'Loading...'}
           </h1>
           {order && (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 capitalize">
-              {order.status}
+            <span className={`badge capitalize text-sm px-3 py-1 ${({ ordered: 'badge-info', pending: 'badge-warning', accepted: 'badge-secondary', picked_up: 'badge-highlight', ontheway: 'badge-primary', delivered: 'badge-success', cancelled: 'badge-destructive' })[String(order.status || '').toLowerCase().replace(/'/g, '')] || 'badge-muted'}`}>
+              {String(order.status || '').toLowerCase().replace(/'/g, '') === 'ontheway' ? 'On the way' : String(order.status || '').toLowerCase() === 'picked_up' ? 'Picked up' : order.status}
             </span>
           )}
         </div>
 
-        {!order && <p className="text-[var(--muted-foreground)]">Loading order details...</p>}
+        {!order && !loadError && <p className="text-[var(--muted-foreground)]">Loading order details...</p>}
+        {!order && loadError && (
+          <div className="card p-6 max-w-lg">
+            <h2 className="text-lg font-semibold">Delivery not available</h2>
+            <p className="mt-1 text-[var(--muted-foreground)]">{loadError}</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/carrier/assignedDeliveries" className="btn btn-primary">Assigned deliveries</Link>
+              <Link href="/carrier/deliveryHistory" className="btn btn-outline">Delivery history</Link>
+            </div>
+          </div>
+        )}
 
         {order && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             {/* Map & Chat section (2/3 width) */}
             <div className="lg:col-span-2 space-y-6">
               {carrierLocation && (
-                <div className="rounded-3xl overflow-hidden border border-[var(--border)] shadow-sm bg-[var(--card)] p-1">
+                <div className="rounded-xl">
                   <DeliveryRouteMap
                     carrierLocation={carrierLocation}
                     shopLocation={order.Shops?.Location}
@@ -248,13 +262,13 @@ export default function AssignedDeliveryDetail() {
               <div className="space-y-4">
                 <button
                   onClick={toggleChat}
-                  className="w-full md:w-auto px-6 py-3 font-semibold rounded-xl bg-neutral-900 text-white dark:bg-[var(--muted)] dark:text-[var(--muted-foreground)] hover:opacity-90 transition"
+                  className="btn btn-lg btn-ink w-full md:w-auto"
                 >
                   {chatOpen ? 'Hide Chat' : 'Chat with Customer'}
                 </button>
 
                 {chatOpen && (
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
+                  <div className="card">
                     <div className="max-h-64 overflow-y-auto p-4 flex flex-col gap-3">
                       {messages.length === 0 && (
                         <p className="text-sm text-[var(--muted-foreground)] text-center py-4">
@@ -268,7 +282,7 @@ export default function AssignedDeliveryDetail() {
                             <div
                               className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm shadow-sm ${me
                                 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] rounded-br-none'
-                                : 'bg-[var(--muted)]/60 text-[var(--foreground)] rounded-bl-none'
+                                : 'bg-[var(--muted)] text-[var(--foreground)] rounded-bl-none'
                                 }`}
                             >
                               {m.text}
@@ -286,11 +300,11 @@ export default function AssignedDeliveryDetail() {
                           if (e.key === 'Enter') sendMessage();
                         }}
                         placeholder="Type a message..."
-                        className="flex-1 bg-transparent px-4 py-2.5 rounded-xl border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]/30 text-sm"
+                        className="input flex-1 text-sm"
                       />
                       <button
                         onClick={sendMessage}
-                        className="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-95 transition"
+                        className="btn btn-primary"
                       >
                         Send
                       </button>
@@ -302,10 +316,10 @@ export default function AssignedDeliveryDetail() {
 
             {/* Info details panel (1/3 width) */}
             <div className="space-y-6">
-              <div className="border border-[var(--border)] rounded-3xl p-6 bg-[var(--card)] text-[var(--card-foreground)] shadow-sm space-y-6">
+              <div className="card p-6 space-y-6">
                 {/* Customer Details */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Customer Details
                   </h3>
                   <div className="flex items-center gap-3">
@@ -332,7 +346,7 @@ export default function AssignedDeliveryDetail() {
                   </div>
                   <div>
                     <span className="text-xs text-[var(--muted-foreground)] block">Delivery Address</span>
-                    <span className="text-sm font-bold text-[var(--foreground)] block">
+                    <span className="text-sm font-semibold text-[var(--foreground)] block">
                       {getShortAddress(order.Addresses)}
                     </span>
                     <span className="text-sm text-[var(--muted-foreground)] block">
@@ -343,7 +357,7 @@ export default function AssignedDeliveryDetail() {
 
                 {/* Shop Details */}
                 <div className="border-t border-[var(--border)] pt-5 space-y-3">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Shop Details
                   </h3>
                   <div>
@@ -362,7 +376,7 @@ export default function AssignedDeliveryDetail() {
 
                 {/* Order Items */}
                 <div className="border-t border-[var(--border)] pt-5 space-y-3">
-                  <h3 className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-widest">
+                  <h3 className="eyebrow">
                     Order Items
                   </h3>
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -371,7 +385,7 @@ export default function AssignedDeliveryDetail() {
                         <div className="truncate text-[var(--foreground)]">
                           <span className="font-semibold">{item.quantity}x</span> {item.Items?.name || 'Item'}
                         </div>
-                        <div className="font-semibold shrink-0 text-[var(--muted-foreground)]">
+                        <div className="font-semibold shrink-0 text-[var(--muted-foreground)] tabular-nums">
                           ₹{(item.Items?.price || 0) * (item.quantity || 1)}
                         </div>
                       </div>
@@ -381,8 +395,8 @@ export default function AssignedDeliveryDetail() {
                     )}
                   </div>
                   <div className="border-t border-[var(--border)] pt-4 flex justify-between items-center">
-                    <span className="text-sm font-bold text-[var(--foreground)]">Order Total</span>
-                    <span className="text-xl font-black text-[var(--foreground)]">
+                    <span className="text-sm font-semibold text-[var(--foreground)]">Order Total</span>
+                    <span className="text-xl font-semibold tabular-nums text-[var(--foreground)]">
                       ₹{order.amount_paid}
                     </span>
                   </div>

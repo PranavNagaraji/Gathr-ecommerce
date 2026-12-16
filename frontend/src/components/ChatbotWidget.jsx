@@ -27,6 +27,56 @@ import {
  * Keep your CSS variables (e.g. --primary) or rely on Tailwind's dark: utilities.
  */
 
+// Minimal, safe renderer for the assistant's Markdown-ish replies:
+// **bold**, [label](https://…) links and "* " / "- " bullet lines. Builds React nodes (no raw HTML).
+const INLINE = /(\*\*[^*]+\*\*|\[[^\]]+\]\((https?:\/\/[^\s)]+)\))/g;
+function renderInline(line, keyBase) {
+  const out = [];
+  let last = 0;
+  let m;
+  INLINE.lastIndex = 0;
+  while ((m = INLINE.exec(line))) {
+    if (m.index > last) out.push(line.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith("**")) {
+      out.push(<strong key={`${keyBase}-b${m.index}`} className="font-semibold">{tok.slice(2, -2)}</strong>);
+    } else {
+      const label = tok.slice(1, tok.indexOf("]("));
+      out.push(
+        <a key={`${keyBase}-a${m.index}`} href={m[2]} target="_blank" rel="noopener noreferrer" className="link">
+          {label}
+        </a>
+      );
+    }
+    last = m.index + tok.length;
+  }
+  if (last < line.length) out.push(line.slice(last));
+  return out;
+}
+function renderRichText(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const blocks = [];
+  let bullets = [];
+  const flush = () => {
+    if (!bullets.length) return;
+    blocks.push(
+      <ul key={`ul-${blocks.length}`} className="list-disc pl-5 space-y-0.5">
+        {bullets.map((b, i) => <li key={i}>{renderInline(b, `li-${blocks.length}-${i}`)}</li>)}
+      </ul>
+    );
+    bullets = [];
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    const bullet = line.match(/^[*-]\s+(.*)$/);
+    if (bullet) { bullets.push(bullet[1]); return; }
+    flush();
+    if (line) blocks.push(<p key={`p-${i}`}>{renderInline(line, `p-${i}`)}</p>);
+  });
+  flush();
+  return blocks;
+}
+
 export default function ChatbotWidget({ items = [], shopId }) {
   const router = useRouter();
   const { getToken } = useAuth();
@@ -182,12 +232,14 @@ export default function ChatbotWidget({ items = [], shopId }) {
 
     // Attempt backend
     const data = await sendToBackend(q);
-    if (data && (data.text || (data.suggestions && data.suggestions.length))) {
+    // The assistant API answers in `reply` (older responses used `text`)
+    const replyText = data?.reply || data?.text;
+    if (data && (replyText || (data.suggestions && data.suggestions.length))) {
       setMessages((m) => [
         ...m,
         {
           role: "bot",
-          text: data.text || `I found ${data.suggestions?.length ?? 0} items.`,
+          text: replyText || `I found ${data.suggestions?.length ?? 0} items.`,
           suggestions: data.suggestions ?? [],
         },
       ]);
@@ -285,12 +337,12 @@ export default function ChatbotWidget({ items = [], shopId }) {
 
   // small UI components
   const BotBubble = ({ text }) => (
-    <div className="inline-block max-w-[85%] bg-slate-800 dark:bg-neutral-800 text-neutral-100 dark:text-neutral-100 rounded-2xl px-4 py-2 border border-slate-700 break-words overflow-hidden">
-      {text}
+    <div className="inline-block max-w-full bg-[var(--muted)] text-[var(--foreground)] rounded-2xl rounded-bl-md px-4 py-2 text-sm break-words overflow-hidden space-y-1">
+      {renderRichText(text)}
     </div>
   );
   const UserBubble = ({ text }) => (
-    <div className="inline-block max-w-[85%] bg-[var(--primary)] text-[var(--primary-foreground)] rounded-2xl px-4 py-2 border border-[var(--primary)] break-words overflow-hidden">
+    <div className="inline-block max-w-[85%] bg-[var(--primary)] text-[var(--primary-foreground)] rounded-2xl rounded-br-md px-4 py-2 text-sm break-words overflow-hidden">
       {text}
     </div>
   );
@@ -299,25 +351,25 @@ export default function ChatbotWidget({ items = [], shopId }) {
   const ProductCard = ({ s }) => (
     <button
       onClick={() => goToItem(s.id)}
-      className="w-full flex items-center gap-3 p-2 rounded-lg border border-slate-700 hover:shadow-md transition-shadow duration-150 bg-[color:var(--card)] overflow-hidden"
+      className="card card-interactive w-full flex items-center gap-3 p-2 overflow-hidden text-[var(--foreground)]"
       aria-label={`Open ${s.name}`}
     >
-      <img src={s.image} alt={s.name} className="w-14 h-14 rounded-md object-cover flex-shrink-0" />
+      <img src={s.image || s.images?.[0]?.url || "/placeholder.png"} alt={s.name} className="w-14 h-14 rounded-md object-cover flex-shrink-0" />
       <div className="min-w-0 text-left overflow-hidden">
         <div className="text-sm font-medium truncate">{s.name}</div>
         {/* Description intentionally hidden per request */}
         <div className="mt-1 flex items-center gap-2">
-          <div className="text-sm font-semibold">₹{s.price}</div>
+          <div className="text-sm font-semibold tabular-nums">₹{s.price}</div>
           {s.rating ? (
-            <div className="flex items-center gap-1 text-xs text-yellow-400">
-              <Star size={12} />
-              <span>{s.rating}</span>
+            <div className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+              <Star size={12} className="fill-[var(--highlight)] text-[var(--highlight)]" aria-hidden="true" />
+              <span className="tabular-nums">{s.rating}</span>
             </div>
           ) : null}
         </div>
       </div>
       <div className="ml-auto">
-        <ShoppingCart size={18} />
+        <ShoppingCart size={18} className="text-[var(--muted-foreground)]" aria-hidden="true" />
       </div>
     </button>
   );
@@ -326,8 +378,7 @@ export default function ChatbotWidget({ items = [], shopId }) {
   const widget = (
     <div
       id="gathr-chatbot"
-      className="fixed z-[9999] bottom-6 right-6 pointer-events-none"
-      aria-hidden={!open}
+      className="fixed z-(--z-fab) bottom-6 right-6 pointer-events-none"
     >
       {/* Launcher */}
       <div className="flex flex-col items-end pointer-events-auto">
@@ -336,7 +387,7 @@ export default function ChatbotWidget({ items = [], shopId }) {
           aria-expanded={open}
           aria-label={open ? "Close assistant" : "Open assistant"}
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center justify-center w-14 h-14 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--ring)] transition transform"
+          className="flex items-center justify-center w-14 h-14 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg hover:bg-[var(--primary-hover)] hover:shadow-xl transition-[background-color,box-shadow] duration-150 ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
           whileTap={{ scale: 0.95 }}
         >
           <AnimatePresence initial={false}>
@@ -367,11 +418,10 @@ export default function ChatbotWidget({ items = [], shopId }) {
         <AnimatePresence>
           {open && (
             <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.98 }}
-              transition={{ duration: 0.18 }}
-              className="mt-3 w-[92vw] sm:w-96 max-h-[75vh] bg-white dark:bg-[#0b1220] rounded-xl border border-slate-700 shadow-2xl pointer-events-auto overflow-hidden flex flex-col"
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.26, ease: [0.05, 0.7, 0.1, 1] } }}
+              exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.18, ease: [0.3, 0, 0.8, 0.15] } }}
+              className="mt-3 w-[92vw] sm:w-96 max-h-[75vh] bg-[var(--popover)] text-[var(--popover-foreground)] rounded-2xl border border-[var(--border)] shadow-xl pointer-events-auto overflow-hidden flex flex-col origin-bottom-right"
               role="dialog"
               aria-modal="true"
               aria-label="Shop assistant"
@@ -380,13 +430,13 @@ export default function ChatbotWidget({ items = [], shopId }) {
               <div
   className="
     px-4 py-3 flex items-center justify-between
-    bg-gradient-to-r from-[var(--muted)] to-[var(--background)]
+    bg-[var(--card)]
     border-b border-[var(--border)]
   "
 >
   <div>
     <div className="flex items-center gap-2">
-      <div className="p-2 rounded-md bg-[var(--primary)]/10">
+      <div className="p-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)]">
             <MessageSquare size={16} />
       </div>
       <h2 className="text-[var(--foreground)] font-semibold text-sm sm:text-base">
@@ -399,18 +449,13 @@ export default function ChatbotWidget({ items = [], shopId }) {
   </div>
 
   <div className="flex items-center gap-2">
-    <button className="text-xs px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)] transition">
-      ⚡ Smart
-    </button>
-    <button className="text-xs px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)] transition">
-      🕒 Fast
-    </button>
+    <span className="badge badge-secondary">AI</span>
   </div>
 </div>
 
 
               {/* quick prompts */}
-              <div className="px-3 py-2 border-b border-slate-700 bg-[var(--card)]">
+              <div className="px-3 py-2 border-b border-[var(--border)] bg-[var(--card)]">
                 <div className="flex flex-wrap gap-2">
                   {quickPrompts.map((p, i) => (
                     <button
@@ -421,7 +466,7 @@ export default function ChatbotWidget({ items = [], shopId }) {
                           inputRef.current?.focus();
                         }, 50);
                       }}
-                      className="text-xs px-3 py-1 rounded-full border border-slate-700 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-900/60 transition"
+                      className="chip min-h-7 text-xs"
                     >
                       {p}
                     </button>
@@ -430,7 +475,7 @@ export default function ChatbotWidget({ items = [], shopId }) {
               </div>
 
               {/* messages */}
-              <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 bg-[var(--card)]">
+              <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 bg-[var(--popover)]">
                 {messages.map((m, i) => (
                   <div
                     key={i}
@@ -451,15 +496,19 @@ export default function ChatbotWidget({ items = [], shopId }) {
                 ))}
 
                 {loading && (
-                  <div className="flex items-center gap-2 text-xs text-neutral-400">
-                    <div className="h-2 w-2 rounded-full bg-neutral-400 animate-pulse" />
+                  <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]" role="status">
+                    <span className="flex gap-1" aria-hidden="true">
+                      <span className="h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-pulse" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-pulse [animation-delay:150ms]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-pulse [animation-delay:300ms]" />
+                    </span>
                     Thinking...
                   </div>
                 )}
               </div>
 
               {/* input */}
-              <div className="px-3 py-3 border-t border-slate-700 bg-[var(--card)]">
+              <div className="px-3 py-3 border-t border-[var(--border)] bg-[var(--card)]">
                 <div className="flex items-center gap-2">
                   <input
                     ref={inputRef}
@@ -469,12 +518,12 @@ export default function ChatbotWidget({ items = [], shopId }) {
                       if (e.key === "Enter") handleSend();
                     }}
                     placeholder="Search items, categories or price filters (e.g. 'under 200')"
-                    className="flex-1 px-3 py-2 rounded-lg bg-transparent border border-slate-700 text-sm placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="input flex-1 min-w-0 text-sm"
                     aria-label="Ask the shop assistant"
                   />
                   <button
                     onClick={() => handleSend()}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-95 transition disabled:opacity-60"
+                    className="btn btn-primary min-h-11"
                     disabled={loading}
                     aria-label="Send message"
                   >

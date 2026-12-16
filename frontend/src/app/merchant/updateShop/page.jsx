@@ -1,13 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Button } from "@mui/material";
-import { Select, ConfigProvider, theme } from "antd";
+import { Select } from "antd";
+import AntdTheme from '@/components/theme/AntdTheme';
+import { primaryButtonSx } from '@/components/theme/muiSx';
 import { DownOutlined } from "@ant-design/icons";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "react-hot-toast";
-import { useTheme } from "@/components/theme/ThemeProvider";
 import AddressMapPicker from "@/components/shared/AddressMapPicker";
 
 const categoriesOptions = [
@@ -20,7 +21,6 @@ const UpdateShop = () => {
   const { user } = useUser();
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
-  const { theme: currentTheme } = useTheme();
 
   const [formData, setFormData] = useState({
     shop_name: "",
@@ -179,32 +179,21 @@ const UpdateShop = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-[var(--muted-foreground)]">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-[var(--muted-foreground)]" role="status">
+        <span className="spinner spinner-lg text-[var(--primary)]" aria-hidden="true" />
         Loading shop details...
       </div>
     );
   }
 
   return (
-    <ConfigProvider
-      theme={{
-        algorithm:
-          currentTheme === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: {
-          colorPrimary: "var(--primary)",
-          colorBgBase: "var(--background)",
-          colorBgContainer: "var(--card)",
-          colorBorder: "var(--border)",
-          colorText: "var(--foreground)",
-        },
-      }}
-    >
+    <AntdTheme>
       <div className="min-h-screen flex flex-col md:flex-row bg-[var(--background)] text-[var(--foreground)]">
 
         {/* ── LEFT: form fields ── */}
-        <div className="flex-1 p-10 flex flex-col justify-start space-y-6">
+        <div className="flex-1 p-4 sm:p-6 lg:p-10 flex flex-col justify-start space-y-6">
           <div>
-            <h1 className="text-4xl font-bold text-[var(--primary)] mb-2">
+            <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-[var(--foreground)] mb-2">
               Update Shop
             </h1>
             <p className="text-[var(--muted-foreground)] text-sm">
@@ -224,12 +213,14 @@ const UpdateShop = () => {
                   : field.replace("_", " ");
               return (
                 <div key={field}>
-                  <label className="block text-[var(--muted-foreground)] mb-1 capitalize">
+                  <label htmlFor={`shop-${field}`} className="block text-sm font-medium text-[var(--foreground)] mb-1.5 capitalize">
                     {label}
                   </label>
                   <input
+                    id={`shop-${field}`}
                     type="text"
                     name={field}
+                    aria-invalid={fieldErrors[field] ? true : undefined}
                     value={formData[field] || ""}
                     onChange={(e) => {
                       handleChange(e);
@@ -242,14 +233,10 @@ const UpdateShop = () => {
                         ? "numeric"
                         : "text"
                     }
-                    className={`w-full rounded-lg bg-[var(--card)] text-[var(--foreground)] px-3 py-2 border focus:outline-none focus:ring-2 focus:ring-[var(--ring)] ${
-                      fieldErrors[field]
-                        ? "border-red-500"
-                        : "border-[var(--border)]"
-                    }`}
+                    className={`input w-full ${fieldErrors[field] ? "input-error" : ""}`}
                   />
                   {fieldErrors[field] && (
-                    <p className="text-red-500 text-xs mt-1">
+                    <p role="alert" className="text-[var(--destructive)] text-xs mt-1">
                       {fieldErrors[field]}
                     </p>
                   )}
@@ -260,7 +247,7 @@ const UpdateShop = () => {
 
           {/* Categories */}
           <div className="max-w-2xl">
-            <label className="block text-[var(--muted-foreground)] mb-1">
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
               Categories
             </label>
             <Select
@@ -273,14 +260,7 @@ const UpdateShop = () => {
               placeholder="Select categories"
               maxTagCount="responsive"
               size="large"
-              styles={{
-                popup: {
-                  root: {
-                    background: "var(--popover)",
-                    color: "var(--popover-foreground)",
-                  },
-                },
-              }}
+              classNames={{ popup: { root: "gathr-antd-popup" } }}
               suffixIcon={
                 <span className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
                   <span>{formData.category?.length || 0}</span>
@@ -293,7 +273,7 @@ const UpdateShop = () => {
             />
             {formData.category?.includes("Other") && (
               <div className="mt-3">
-                <label className="block text-sm font-semibold text-[var(--foreground)] mb-2">
+                <label className="block text-sm font-medium text-[var(--foreground)] mb-2">
                   Custom Category Name
                 </label>
                 <div className="flex gap-2">
@@ -315,7 +295,7 @@ const UpdateShop = () => {
                       }
                     }}
                     placeholder="Type a custom category"
-                    className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] p-3 text-base focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 focus:border-[var(--primary)] transition-all placeholder:text-[var(--muted-foreground)]"
+                    className="input flex-1 text-base"
                   />
                   <button
                     type="button"
@@ -330,7 +310,7 @@ const UpdateShop = () => {
                       }
                     }}
                     disabled={!otherCategory.trim()}
-                    className="px-4 py-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="btn btn-primary h-11"
                   >
                     Add
                   </button>
@@ -341,20 +321,21 @@ const UpdateShop = () => {
 
           {/* Image upload */}
           <div className="max-w-2xl">
-            <label className="block text-[var(--muted-foreground)] mb-1">
+            <label htmlFor="update-shop-image" className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
               Shop Image
             </label>
             <input
+              id="update-shop-image"
               type="file"
               accept="image/*"
               onChange={handleImageChange}
-              className="text-[var(--muted-foreground)]"
+              className="block text-sm text-[var(--muted-foreground)] file:mr-3 file:rounded-[var(--radius-md)] file:border file:border-[var(--input)] file:bg-[var(--card)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[var(--foreground)] hover:file:bg-[var(--accent)] file:cursor-pointer"
             />
             {imagePreview && (
               <img
                 src={imagePreview}
                 alt="Preview"
-                className="mt-3 w-48 h-48 object-cover rounded-lg border border-[var(--border)]"
+                className="mt-3 w-48 h-48 object-cover rounded-xl border border-[var(--border)]"
               />
             )}
           </div>
@@ -364,12 +345,11 @@ const UpdateShop = () => {
             onClick={handleSubmit}
             variant="contained"
             sx={{
+              ...primaryButtonSx,
               mt: 2,
               width: "fit-content",
               px: 5,
               py: 1.5,
-              bgcolor: "#16a34a",
-              "&:hover": { bgcolor: "#15803d" },
             }}
           >
             Save Changes
@@ -398,7 +378,7 @@ const UpdateShop = () => {
         </div>
 
       </div>
-    </ConfigProvider>
+    </AntdTheme>
   );
 };
 
@@ -412,7 +392,7 @@ export default function UpdateShopPage() {
   if (!mounted) {
     return (
       <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-[var(--border)] border-t-[var(--primary)] rounded-full animate-spin" />
+        <div className="spinner spinner-lg text-[var(--primary)]" role="status" aria-label="Loading" />
       </div>
     );
   }

@@ -13,7 +13,9 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 const containerStyle = {
   width: '100%',
   height: '180px', // smaller height
-  borderRadius: '8px',
+  borderRadius: '12px',
+  overflow: 'hidden',
+  border: '1px solid var(--border)',
 };
 
 export default function OrderMapCard({ shopLocation, deliveryLocation, carrierLocation }) {
