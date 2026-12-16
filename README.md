@@ -2,8 +2,6 @@
 
 > **A hyper-local marketplace platform** connecting customers with merchants and shopkeepers in their immediate vicinity.
 
-# Gathr
-
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express)](https://expressjs.com)
@@ -283,10 +281,6 @@ DELIVERY_BASE_FEE=30
 DELIVERY_PER_KM_FEE=10
 ```
 </details>
-
-> [!WARNING]
-> Never commit `.env` files; both are git-ignored.
-
 ---
 
 ## Project structure
