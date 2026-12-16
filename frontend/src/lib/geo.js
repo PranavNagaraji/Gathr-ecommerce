@@ -20,6 +20,33 @@ const NOMINATIM_HEADERS = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Delivery range
+// Must match the backend (order.controller.js / razorpayIntegration.js), which
+// rejects orders whose straight-line distance from the shop exceeds this.
+// ─────────────────────────────────────────────────────────────────────────────
+export const MAX_DELIVERY_KM = 18;
+
+/** Reads {lat,long} | {latitude,longitude} | {lat,lng} into [lat, lng] numbers, or null. */
+export function toLatLng(loc) {
+  if (!loc) return null;
+  const lat = Number(loc.lat ?? loc.latitude);
+  const lng = Number(loc.long ?? loc.lng ?? loc.longitude);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null;
+}
+
+/** Great-circle (haversine) distance in km between two locations, or null if either is missing. */
+export function distanceKm(from, to) {
+  const a = toLatLng(from);
+  const b = toLatLng(to);
+  if (!a || !b) return null;
+  const rad = (v) => (v * Math.PI) / 180;
+  const dLat = rad(b[0] - a[0]);
+  const dLng = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Address Search (forward geocoding / autocomplete)
 // Returns: Array of { place_id, description, lat, lng }
 // ─────────────────────────────────────────────────────────────────────────────

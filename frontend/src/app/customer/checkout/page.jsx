@@ -1,14 +1,14 @@
 "use client";
 import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
-import { useCallback, useEffect, useState, useRef } from "react";
-import { reverseGeocode, searchAddress } from "@/lib/geo";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { reverseGeocode, searchAddress, distanceKm, MAX_DELIVERY_KM } from "@/lib/geo";
 import 'leaflet/dist/leaflet.css';
 // Leaflet must be loaded only on the client to avoid SSR 'window is not defined'
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-import { Trash2, AlertTriangle, X, Phone, LocateFixed, Plus, CreditCard, Banknote } from "lucide-react";
+import { Trash2, AlertTriangle, X, Phone, LocateFixed, Plus, CreditCard, Banknote, MapPinOff } from "lucide-react";
 import useModalA11y from "@/components/ui/useModalA11y";
 import { RAZORPAY_THEME_COLOR } from "@/components/theme/tokens";
 import { useRouter } from "next/navigation";
@@ -109,6 +109,29 @@ const Checkout = () => {
   const [showAddrDropdown, setShowAddrDropdown] = useState(false);
   const addrSearchDebounceRef = useRef(null);
 
+  // Straight-line distance from the shop to each saved address (null while the shop or
+  // the address has no coordinates). Addresses beyond MAX_DELIVERY_KM can't be selected;
+  // the server enforces the same limit when the order is placed.
+  const shopLocation = shopDetails?.Location;
+  const addressDistance = useMemo(() => {
+    const byId = new Map();
+    for (const a of addresses) byId.set(a.id, distanceKm(shopLocation, a.location));
+    return byId;
+  }, [addresses, shopLocation]);
+  const isOutOfRange = useCallback((id) => {
+    const d = addressDistance.get(id);
+    return d != null && d > MAX_DELIVERY_KM;
+  }, [addressDistance]);
+  const deliverableAddresses = addresses.filter((a) => !isOutOfRange(a.id));
+  const outOfRangeAddresses = addresses
+    .filter((a) => isOutOfRange(a.id))
+    .sort((a, b) => addressDistance.get(a.id) - addressDistance.get(b.id));
+
+  // A default (or previously chosen) address may turn out to be too far once the shop loads
+  useEffect(() => {
+    if (selectedAddressId != null && isOutOfRange(selectedAddressId)) setSelectedAddressId(null);
+  }, [selectedAddressId, isOutOfRange]);
+
   const applyInactiveGuard = useCallback((payload) => {
     const inactive = Array.isArray(payload?.inactiveCartItems)
       ? payload.inactiveCartItems
@@ -191,7 +214,11 @@ const Checkout = () => {
   // Fetch server-side price breakdown whenever an address is selected
   useEffect(() => {
     const fetchBreakdown = async () => {
-      if (!isLoaded || !isSignedIn || !user || !selectedAddressId) return;
+      if (!isLoaded || !isSignedIn || !user) return;
+      if (!selectedAddressId) {
+        setPriceBreakdown(null);
+        return;
+      }
       const cId = checkOutDetails?.cart_id || checkOutDetails?.cartId;
       if (!cId) return;
       try {
@@ -225,6 +252,7 @@ const Checkout = () => {
   }, [checkOutDetails, API_URL]);
 
   const handleSelect = (id) => {
+    if (isOutOfRange(id)) return;
     setSelectedAddressId(id);
   };
 
@@ -374,10 +402,15 @@ const Checkout = () => {
       );
       const data = result.data.address;
       setAddresses((prev) => [...prev, data]);
-      setSelectedAddressId(data.id);
       setAddressToggle(false);
       setAddAddress({ title: "", address: "", location: { latitude: "", longitude: "" } });
-      showToast.success("Address added successfully!");
+      const newDistance = distanceKm(shopLocation, data?.location);
+      if (newDistance != null && newDistance > MAX_DELIVERY_KM) {
+        showToast.warning(`Address saved, but it's ${newDistance.toFixed(1)} km from the shop — outside the ${MAX_DELIVERY_KM} km delivery range.`);
+      } else {
+        setSelectedAddressId(data.id);
+        showToast.success("Address added successfully!");
+      }
     } catch (e) {
       console.error("Error adding address:", e);
     }
@@ -426,8 +459,8 @@ const Checkout = () => {
       return;
     }
 
-    if (priceBreakdown && priceBreakdown.distanceKm > 18.0) {
-      showToast.error("Delivery address is outside the allocated delivery range of 18 km.");
+    if (isOutOfRange(selectedAddressId) || (priceBreakdown && priceBreakdown.distanceKm > MAX_DELIVERY_KM)) {
+      showToast.error(`Delivery address is outside the delivery range of ${MAX_DELIVERY_KM} km.`);
       return;
     }
 
@@ -616,15 +649,30 @@ const Checkout = () => {
           </div>
 
           <div className="card p-6">
-            <h2 className="text-xl font-semibold mb-4">Select a Shipping Address</h2>
+            <div className="mb-4">
+              <h2 className="text-xl font-semibold">Select a Shipping Address</h2>
+              {shopDetails?.Location && (
+                <p className="text-sm text-[var(--muted-foreground)] mt-1">
+                  {shopDetails.shop_name || "This shop"} delivers within {MAX_DELIVERY_KM} km.
+                </p>
+              )}
+            </div>
 
-            <div className="grid md:grid-cols-2 gap-4" role="list" aria-label="Saved addresses">
-              {addresses.map((address, idx) => {
+            {addresses.length > 0 && deliverableAddresses.length === 0 && (
+              <div role="status" className="mb-4 flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--muted)] px-4 py-3 text-sm">
+                <MapPinOff className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
+                <span>None of your saved addresses are within {MAX_DELIVERY_KM} km of this shop. Add an address closer to it to place the order.</span>
+              </div>
+            )}
+
+            <div className="grid md:grid-cols-2 gap-4" role="list" aria-label="Deliverable addresses">
+              {deliverableAddresses.map((address) => {
                 const isSelected = selectedAddressId === address.id;
-                const isTooFar = isSelected && priceBreakdown && priceBreakdown.distanceKm > 18.0;
+                const isTooFar = isSelected && priceBreakdown && priceBreakdown.distanceKm > MAX_DELIVERY_KM;
+                const km = addressDistance.get(address.id);
                 return (
                   <label
-                    key={idx}
+                    key={address.id}
                     role="listitem"
                     className={`border rounded-xl p-4 cursor-pointer transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${isSelected
                         ? isTooFar
@@ -640,17 +688,20 @@ const Checkout = () => {
                         value={address.id}
                         checked={isSelected}
                         onChange={() => handleSelect(address.id)}
+                        aria-label={address.title}
                         className="mt-1 accent-[var(--primary)]"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 mb-1">
                           <div>
                             <p className="font-semibold text-base">{address.title}</p>
-                            {isTooFar && (
+                            {isTooFar ? (
                               <span className="badge badge-destructive mt-1">
                                 <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Outside Delivery Range ({priceBreakdown.distanceKm.toFixed(1)} km)
                               </span>
-                            )}
+                            ) : km != null ? (
+                              <span className="badge badge-muted mt-1 tabular-nums">{km.toFixed(1)} km from shop</span>
+                            ) : null}
                           </div>
                           <button
                             onClick={(e) => {
@@ -658,7 +709,7 @@ const Checkout = () => {
                               handleDeleteAddress(address.id);
                             }}
                             className="grid h-9 w-9 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] hover:text-[var(--destructive-soft-foreground)] hover:bg-[var(--destructive-soft)] transition-colors duration-150"
-                            aria-label="Delete address"
+                            aria-label={`Delete address ${address.title}`}
                           >
                             <Trash2 size={18} />
                           </button>
@@ -800,6 +851,52 @@ const Checkout = () => {
               )}
 
             </div>
+
+            {outOfRangeAddresses.length > 0 && (
+              <section className="mt-6 border-t border-[var(--border)] pt-5" aria-labelledby="out-of-range-title">
+                <h3 id="out-of-range-title" className="flex items-center gap-2 text-sm font-semibold text-[var(--muted-foreground)]">
+                  <MapPinOff className="h-4 w-4" aria-hidden="true" />
+                  Outside delivery range ({outOfRangeAddresses.length})
+                </h3>
+                <p className="mt-1 mb-3 text-xs text-[var(--muted-foreground)]">
+                  These addresses are more than {MAX_DELIVERY_KM} km from the shop, so they can&apos;t be used for this order.
+                </p>
+                <ul className="grid md:grid-cols-2 gap-3" aria-label="Addresses outside delivery range">
+                  {outOfRangeAddresses.map((address) => (
+                    <li
+                      key={address.id}
+                      aria-disabled="true"
+                      className="flex items-start gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--muted)]/50 p-4 cursor-not-allowed"
+                    >
+                      <input
+                        type="radio"
+                        name="address"
+                        value={address.id}
+                        disabled
+                        checked={false}
+                        readOnly
+                        aria-label={`${address.title} — outside delivery range`}
+                        className="mt-1"
+                      />
+                      <div className="flex-1 min-w-0 opacity-75">
+                        <p className="font-semibold text-sm text-[var(--foreground)]">{address.title}</p>
+                        <p className="text-xs text-[var(--muted-foreground)] truncate">{address.address}</p>
+                        <span className="badge badge-destructive mt-2 tabular-nums">
+                          {addressDistance.get(address.id).toFixed(1)} km away · max {MAX_DELIVERY_KM} km
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteAddress(address.id)}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-md)] text-[var(--muted-foreground)] hover:text-[var(--destructive-soft-foreground)] hover:bg-[var(--destructive-soft)] transition-colors duration-150 cursor-pointer"
+                        aria-label={`Delete address ${address.title}`}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
           <div className="card p-6">
@@ -833,13 +930,13 @@ const Checkout = () => {
               <span>Total</span>
               <span>₹{(priceBreakdown?.total ?? checkOutDetails?.totalPrice ?? 0).toFixed(2)}</span>
             </div>
-            {priceBreakdown && priceBreakdown.distanceKm > 18.0 && (
+            {priceBreakdown && priceBreakdown.distanceKm > MAX_DELIVERY_KM && (
               <div role="alert" className="mt-4 p-4 border border-[var(--destructive)]/30 bg-[var(--destructive-soft)] text-[var(--destructive-soft-foreground)] rounded-xl text-sm space-y-2">
                 <div className="font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="h-4 w-4" aria-hidden="true" /> Undeliverable Distance
                 </div>
                 <p className="leading-relaxed text-xs">
-                  The selected delivery address is <strong>{priceBreakdown.distanceKm.toFixed(1)} km</strong> away. This is outside Gathr's maximum delivery range of <strong>18 km</strong> for this shop.
+                  The selected delivery address is <strong>{priceBreakdown.distanceKm.toFixed(1)} km</strong> away. This is outside Gathr&apos;s maximum delivery range of <strong>{MAX_DELIVERY_KM} km</strong> for this shop.
                 </p>
                 {shopDetails && (
                   <p className="text-xs border-t border-[var(--destructive)]/20 pt-2 mt-2">
@@ -857,12 +954,12 @@ const Checkout = () => {
                 className="w-full disabled:opacity-50 disabled:cursor-not-allowed"
                 size="lg"
                 rounded="lg"
-                variant={(priceBreakdown && priceBreakdown.distanceKm > 18.0) || inactiveCartItems.length > 0 ? "muted" : "primary"}
-                disabled={!!(priceBreakdown && priceBreakdown.distanceKm > 18.0) || checkingShopAvailability}
+                variant={(priceBreakdown && priceBreakdown.distanceKm > MAX_DELIVERY_KM) || inactiveCartItems.length > 0 ? "muted" : "primary"}
+                disabled={!!(priceBreakdown && priceBreakdown.distanceKm > MAX_DELIVERY_KM) || checkingShopAvailability}
               >
                 {checkingShopAvailability
                   ? "Checking availability..."
-                  : priceBreakdown && priceBreakdown.distanceKm > 18.0
+                  : priceBreakdown && priceBreakdown.distanceKm > MAX_DELIVERY_KM
                     ? "Undeliverable"
                     : "Checkout"}
               </AnimatedButton>
